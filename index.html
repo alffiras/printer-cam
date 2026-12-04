@@ -421,6 +421,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 const $ = id => document.getElementById(id);
 const PREFIX = "ain3d-v1-";
 const DAY = 864e5;
+const APP = 6;   // page build: a newer watching phone asks an older camera iPhone to reload itself
 const RES = { "4k":[3840,2160,25], "1080":[1920,1080,10], "720":[1280,720,5], "480":[640,480,2] }; // w,h,auto Mbps
 const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
   json(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } } };
@@ -550,7 +551,7 @@ async function camState(to){
   const m = { t:"state", cams, cur: st.deviceId || null, w:st.width, h:st.height, fps:Math.round(st.frameRate||0),
     zoom:cam.zoom, torch:cam.torchCap, torchOn:cam.torchWant, autoTorch:cam.autoTorch, hasAudio: cam.stream.getAudioTracks().length > 0,
     audioOn:cam.set.audio, res:cam.set.res, fpsSet:cam.set.fps, br:cam.set.br, det:{ on:det.on, idleMin:det.idleMin, sens:det.sens },
-    tg:tgPublic(), guests:cam.guests.map(g => ({ tok:g.tok, exp:g.exp })), now:Date.now() };
+    app:APP, tg:tgPublic(), guests:cam.guests.map(g => ({ tok:g.tok, exp:g.exp })), now:Date.now() };
   $("camRes").textContent = (st.height||"?") + "p · " + m.fps;
   camTorchLabel(); camSend(m, to);
 }
@@ -688,6 +689,11 @@ async function camCmd(m, conn){
     if ([2,3,5,10].includes(m.idleMin)) det.idleMin = m.idleMin;
     if ([1,2,3].includes(m.sens)) det.sens = m.sens;
     store.set("det", JSON.stringify({ on:det.on, idleMin:det.idleMin, sens:det.sens })); camState(); camAct();
+  } else if (m.t === "reload"){
+    /* the watching phone has a newer page: reload once (a fresh address skips the cache) and start the camera again by itself */
+    if (+m.app > APP && Date.now() - (+store.get("reloadAt") || 0) > 600000){
+      store.set("reloadAt", Date.now()); store.set("autoCam", Date.now());
+      setTimeout(() => location.replace(location.pathname + "?v=" + (+m.app) + "#cam"), 500); }
   } else if (m.t === "clear"){
     cam.events = []; saveEvents();
   } else if (m.t === "delEv"){
@@ -887,10 +893,17 @@ function saveThumb(){ const v = $("vVideo"); if ($("view").hidden || vw.guest ||
     c.getContext("2d").drawImage(v, (480 - v.videoWidth * k) / 2, (300 - v.videoHeight * k) / 2, v.videoWidth * k, v.videoHeight * k);
     saveCam(vw.code, { thumb: c.toDataURL("image/jpeg", .6) }); } catch(e){} }
 
+const goneKey = () => "gone-" + vw.code;
+function goneList(){ const g = store.json(goneKey(), {}), now = Date.now(), out = {};
+  if (g && typeof g === "object") for (const k in g) if (now - g[k] < DAY + 36e5) out[k] = g[k];
+  return out; }
+function forget(ids){ const g = goneList(); ids.forEach(id => { if (id) g[id] = Date.now(); }); store.set(goneKey(), JSON.stringify(g)); }
+const visible = list => { const g = goneList(), clr = +store.get("cleared-" + vw.code) || 0; return list.filter(e => e && !g[e.id] && e.ts > clr); };
 function vData(m){
   if (!m || typeof m !== "object") return;
   if (m.t === "state"){
     vw.state = m;
+    if (!vw.guest && (+m.app || 0) < APP && !vw.askedReload){ vw.askedReload = true; vSend({ t:"reload", app:APP }); vStatus("wait", "Updating the camera iPhone…"); }
     $("selRes").value = m.res; $("selFps").value = String(m.fpsSet); $("selBr").value = String(m.br || 0);
     const sel = $("selCam"); sel.textContent = "";
     (m.cams || []).forEach(c => { const o = document.createElement("option"); o.value = c.id; o.textContent = c.label; sel.appendChild(o); });
@@ -908,8 +921,8 @@ function vData(m){
   } else if (m.t === "act"){ vw.act = m; vw.actAt = Date.now(); renderAct(); }
   else if (m.t === "guest"){ vw.gexp = Date.now() + (m.exp - m.now); $("vTitle").textContent = "Guest · " + ago(m.exp - m.now); }
   else if (m.t === "bye"){ vEnd("This link has ended"); }
-  else if (m.t === "events"){ vw.events = Array.isArray(m.list) ? m.list : []; vw.events.forEach(e => vw.seen.add(e.id)); renderHist(); }
-  else if (m.t === "event" && m.ev && !vw.seen.has(m.ev.id)){
+  else if (m.t === "events"){ vw.events = visible(Array.isArray(m.list) ? m.list : []); vw.events.forEach(e => vw.seen.add(e.id)); renderHist(); }
+  else if (m.t === "event" && m.ev && !vw.seen.has(m.ev.id) && visible([m.ev]).length){
     vw.seen.add(m.ev.id); vw.events.unshift(m.ev); vw.events = vw.events.slice(0, 25); renderHist();
     const info = EV[m.ev.kind]; if (info && info[2]) showAlert(info[0], info[1]);
   } else if (m.t === "photo" && m.buf){
@@ -938,7 +951,7 @@ function renderHist(){
     const tx = document.createElement("span"); tx.className = "tx"; const b = document.createElement("b"); const k = document.createElement("i"); k.style.setProperty("--k", EVC[e.kind] || "var(--gray)");
     b.append(k, info[0]); const s = document.createElement("small"); s.textContent = tm; tx.append(b, s);
     const del = document.createElement("button"); del.className = "fx mat"; del.setAttribute("aria-label", "Delete. Tap twice."); del.innerHTML = icon("x");
-    armed(del, () => { vw.events = vw.events.filter(x => x.id !== e.id); renderHist(); vSend({ t:"delEv", id:e.id }); });
+    armed(del, () => { forget([e.id]); vw.events = vw.events.filter(x => x.id !== e.id); renderHist(); vSend({ t:"delEv", id:e.id }); });
     card.onclick = () => { if (!isThumb(e.thumb)) return; $("modalImg").src = e.thumb; $("modalT").textContent = info[0] + " · " + tm; $("modal").hidden = false; };
     card.append(ph, tx, del); box.appendChild(card); });
 }
@@ -1091,7 +1104,7 @@ $("swAuto").onchange = e => vSend({ t:"auto", on:e.target.checked });
 $("swDet").onchange = e => vSend({ t:"det", on:e.target.checked });
 $("swBeep").onchange = e => store.set("beep", e.target.checked ? "1" : "0");
 $("swHap").onchange = e => { store.set("hap", e.target.checked ? "1" : "0"); haptic("ok"); };
-armed($("clearHist"), () => vSend({ t:"clear" }));
+armed($("clearHist"), () => { store.set("cleared-" + vw.code, Date.now()); vw.events = []; renderHist(); vSend({ t:"clear" }); });
 $("nameIn").onchange = e => { const n = e.target.value.trim().slice(0, 30); if (n && !vw.guest){ saveCam(vw.code, { name:n }); $("vTitle").textContent = n; } };
 $("viewBack").onclick = () => { saveThumb(); store.set("mode",""); location.href = location.pathname + "#home"; };
 
@@ -1155,6 +1168,7 @@ $("codeIn").addEventListener("input", e => { const c = cleanCode(e.target.value)
   const q = new URLSearchParams(location.search), g = cleanCode(q.get("g")), r = cleanCode(q.get("r"));
   if (g.length >= 12) return viewStart(g, true);
   if (r.length >= 6) return viewStart(r);
+  if (Date.now() - (+store.get("autoCam") || 0) < 120000){ store.set("autoCam", ""); return camStart(); }   // reloaded itself for an update
   const mode = store.get("mode"), saved = cleanCode(store.get("viewCode"));
   if (location.hash === "#view" && saved) return viewStart(saved);
   if (mode === "view" && saved && location.hash !== "#home") return viewStart(saved);
