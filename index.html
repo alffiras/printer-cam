@@ -204,6 +204,11 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 .sheet .list:first-of-type{ margin-top:10px; }
 
 .guest .own{ display:none !important; }
+body:not(.admin) .adm{ display:none !important; }
+.pend .ctrls,.pend .sec,.pend #openSet,.pend #bAudio,.pend #bFull{ display:none !important; }
+.wn{ display:inline-flex; align-items:center; gap:4px; margin-left:3px; padding-left:8px; border-left:1px solid rgba(255,255,255,.35); }
+.wn svg{ width:13px; height:13px; }
+.ib.ok{ color:var(--green); } .ib.no{ color:var(--red); }
 .guest .ctrls{ justify-content:center; gap:36px; }
 
 /* phone turned sideways while watching: the picture fills the screen */
@@ -280,10 +285,10 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
   <div class="list ic">
     <button id="goCam" class="row act"><span class="tile" style="background:var(--tint)"><svg><use href="#i-phone"/></svg></span><span class="t">Use This iPhone as a Camera</span><svg class="ch"><use href="#i-chev"/></svg></button>
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hash"/></svg></span>
-      <input id="codeIn" class="tin left code" placeholder="Enter a Code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" aria-label="Camera code">
+      <input id="codeIn" class="tin left code" placeholder="Enter a Code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" aria-label="Camera code">
       <button id="goView" class="go" aria-label="Watch" disabled><svg class="i"><use href="#i-arrow"/></svg></button></label>
   </div>
-  <p class="foot">Open this page on your old iPhone, choose Use This iPhone as a Camera, then stand it facing the printer.</p>
+  <p class="foot">Open this page on your old iPhone and choose Use This iPhone as a Camera. Then enter its 4-character code here. The first phone to join becomes the admin; anyone after that waits for the admin to let them in.</p>
   <p id="schemeWarn" class="foot warn" hidden>Open this page from its https address. The camera and saved devices do not work from a local file.</p>
 </div></section>
 
@@ -307,7 +312,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
   <div class="cbar bot">
     <div class="cgrp"><span class="chip mat" id="camWake" hidden>Keep plugged in · Auto-Lock off</span></div>
     <div class="cgrp r">
-      <button id="newCode" class="chip round mat" aria-label="New code. Tap twice."><svg class="i"><use href="#i-rotate"/></svg></button>
+      <button id="newCode" class="chip round mat" aria-label="New code and new admin. Tap twice."><svg class="i"><use href="#i-rotate"/></svg></button>
       <button id="dimBtn" class="chip round mat" aria-label="Dim the screen"><svg class="i"><use href="#i-moon"/></svg></button>
     </div>
   </div>
@@ -331,7 +336,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
     <i id="reticle" hidden></i>
     <div id="flashfx"></div>
     <div id="vMsg" class="veil"><span id="vMsgT">Connecting</span></div>
-    <span class="cap mat tl" style="left:12px;top:12px"><i id="vDot" class="live wait"></i><span id="vLive">Sync</span></span>
+    <span class="cap mat tl" style="left:12px;top:12px"><i id="vDot" class="live wait"></i><span id="vLive">Sync</span><span class="wn adm"><svg><use href="#i-eye"/></svg><span id="watchN">1</span></span></span>
     <span class="cap mat" id="trkHint" style="left:12px;bottom:14px" hidden>Tap the nozzle</span>
     <button id="bAudio" class="cbtn mat" style="right:52px;bottom:12px" aria-label="Sound" disabled><svg class="i"><use id="audioIcon" href="#i-mute"/></svg></button>
     <button id="bFull" class="cbtn mat" style="right:12px;bottom:12px" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
@@ -363,7 +368,14 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 
   <div class="list ic">
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-tag"/></svg></span><span>Name</span><input id="nameIn" class="tin" maxlength="30" autocomplete="off"></label>
+    <label class="row"><span class="tile" style="background:var(--blue)"><svg><use href="#i-phone"/></svg></span><span>This Device</span><input id="devIn" class="tin" maxlength="24" autocomplete="off"></label>
+    <button id="bRot" class="row act"><span class="tile" style="background:var(--green)"><svg><use href="#i-rotate"/></svg></span><span class="t">Turn the Picture</span></button>
   </div>
+
+  <div class="adm">
+  <div class="lh">Devices</div>
+  <div class="list ic" id="devList"></div>
+  <p class="foot">Anyone with the code asks first and joins only after you allow it. Removing a device cuts it off right away.</p>
 
   <div class="lh">Camera</div>
   <div class="list ic">
@@ -375,7 +387,6 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
       <select id="selBr"><option value="0">Automatic</option><option value="2">2 Mb/s</option><option value="5">5 Mb/s</option><option value="10">10 Mb/s</option><option value="20">20 Mb/s</option><option value="40">40 Mb/s</option></select><svg class="ud"><use href="#i-ud"/></svg></label>
     <label class="row"><span class="tile" style="background:#636366"><svg><use href="#i-lens"/></svg></span><span>Lens</span>
       <select id="selCam"></select><svg class="ud"><use href="#i-ud"/></svg></label>
-    <button id="bRot" class="row act"><span class="tile" style="background:var(--green)"><svg><use href="#i-rotate"/></svg></span><span class="t">Turn the Picture</span></button>
     <label class="row"><span class="tile" style="background:var(--tint)"><svg><use href="#i-flash"/></svg></span><span class="t">Light Only While Watching</span><input id="swAuto" type="checkbox" class="sw" checked></label>
   </div>
 
@@ -386,12 +397,18 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
       <select id="selIdle"><option value="2">2 minutes</option><option value="3">3 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option></select><svg class="ud"><use href="#i-ud"/></svg></label>
     <label class="row"><span class="tile" style="background:var(--blue)"><svg><use href="#i-wave"/></svg></span><span>Sensitivity</span>
       <select id="selSens"><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select><svg class="ud"><use href="#i-ud"/></svg></label>
-    <label class="row"><span class="tile" style="background:var(--red)"><svg><use href="#i-sound"/></svg></span><span class="t">Sound</span><input id="swBeep" type="checkbox" class="sw" checked></label>
-    <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hand"/></svg></span><span class="t">Haptics</span><input id="swHap" type="checkbox" class="sw" checked></label>
     <button id="clearHist" class="row act red"><span class="tile" style="background:var(--red)"><svg><use href="#i-trash"/></svg></span><span class="t">Clear Today</span></button>
   </div>
   <p class="foot">Today keeps the last 24 hours and clears itself. Tap × twice on a moment to delete it.</p>
+  </div>
 
+  <div class="lh">On This Phone</div>
+  <div class="list ic">
+    <label class="row"><span class="tile" style="background:var(--red)"><svg><use href="#i-sound"/></svg></span><span class="t">Sound</span><input id="swBeep" type="checkbox" class="sw" checked></label>
+    <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hand"/></svg></span><span class="t">Haptics</span><input id="swHap" type="checkbox" class="sw" checked></label>
+  </div>
+
+  <div class="adm">
   <div class="lh">Telegram</div>
   <div class="list ic">
     <div class="row"><span class="tile" style="background:#2aabee"><svg><use href="#i-plane"/></svg></span><span class="t">Telegram</span><span class="v" id="tgState">Off</span></div>
@@ -412,6 +429,8 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
   </div>
   <p class="foot">Friends can watch, nothing else. The link ends on its own.</p>
 
+  </div>
+
   <p class="foot" id="vInfo" style="text-align:center;margin-top:26px">—</p>
 </div></div>
 
@@ -421,7 +440,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 const $ = id => document.getElementById(id);
 const PREFIX = "ain3d-v1-";
 const DAY = 864e5;
-const APP = 6;   // page build: a newer watching phone asks an older camera iPhone to reload itself
+const APP = 7;   // page build: a newer watching phone asks an older camera iPhone to reload itself
 const RES = { "4k":[3840,2160,25], "1080":[1920,1080,10], "720":[1280,720,5], "480":[640,480,2] }; // w,h,auto Mbps
 const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
   json(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } } };
@@ -431,7 +450,7 @@ const ICE = { iceServers:[
   { urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"], username:"openrelayproject", credential:"openrelayproject" } ] };
 const ABC = "abcdefghjkmnpqrstuvwxyz23456789";
 const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ABC[b % ABC.length]).join("");
-const genCode = () => rnd(8);
+const genCode = () => rnd(4);   // short on purpose: nobody gets in without the admin's OK
 const cleanCode = s => (s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const fmtCode = c => (c.length > 4 ? c.slice(0,4) + "-" + c.slice(4) : c).toUpperCase();
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -475,13 +494,16 @@ const cam = { main:{ peer:null, guest:null, dead:false }, gp:new Map(), stream:n
   events: store.json("events", []), guests: store.json("guests", []) };
 if (!Array.isArray(cam.events)) cam.events = [];
 if (!Array.isArray(cam.guests)) cam.guests = [];
+/* devices allowed to watch: the first one to join is the admin; the rest join after the admin says yes */
+cam.devs = store.json("devs", []); if (!Array.isArray(cam.devs)) cam.devs = [];
+const devSave = () => store.set("devs", JSON.stringify(cam.devs));
 const det = Object.assign({ on:true, idleMin:3, sens:2 }, store.json("det", {}),
   { ring:[], recent:[], lvl:0, active:false, stopped:false, activeSince:0, lastMotion:0, quietUntil:0, bigRun:0, lastBig:0, minActive:120000 });
 cam.set.audio = false; cam.set.dev = null;
 
 async function camStart(){
   show("cam"); location.hash = "cam"; store.set("mode","cam");
-  cam.code = cleanCode(store.get("camCode")) || genCode(); store.set("camCode", cam.code);
+  cam.code = cleanCode(store.get("camCode")); if (cam.code.length !== 4) cam.code = genCode(); store.set("camCode", cam.code);
   $("camCode").textContent = fmtCode(cam.code);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail("Camera blocked. Open this page over https in Safari.");
   try { await camOpen(); } catch(e){ return camFail("Camera unavailable (" + (e.name || "error") + "). Allow camera access in Safari settings, then reload."); }
@@ -536,7 +558,13 @@ function camTune(){
       sd.setParameters(p).catch(()=>{}); }); });
 }
 /* guests only ever receive the picture, the print state and a goodbye */
-function camSend(m, to){ (to ? [to] : [...cam.conns.values()].filter(c => !c._guest || m.t === "act" || m.t === "bye")).forEach(c => { if (c.open) try { c.send(m) } catch(e){} }); }
+/* only devices that were let in hear anything; guests only get the print state; settings details go to the admin alone */
+function camSend(m, to){
+  const list = to ? [to] : [...cam.conns.values()].filter(c => c._ok && (c._guest ? m.t === "act" || m.t === "bye" : !m.adm || c._admin));
+  list.forEach(c => { if (!c.open) return; let x = m;
+    if (m.t === "state" && !c._admin){ x = Object.assign({}, m); delete x.tg; delete x.guests; }
+    try { c.send(x) } catch(e){} });
+}
 function camTorchLabel(){ $("camTorchChip").hidden = !cam.torchCap; $("camTorchChip").classList.toggle("on", cam.torch); $("camTorch").textContent = cam.torch ? "On" : cam.torchWant ? "Standby" : "Off"; }
 
 async function camState(to){
@@ -557,7 +585,7 @@ async function camState(to){
 }
 
 /* flash follows the viewer: wanted + someone actually looking => on */
-function camPresent(){ const now = Date.now(); for (const c of cam.conns.values()) if (c.open && !c._guest && c._here && now - c._seen < 15000) return true; return false; }
+function camPresent(){ const now = Date.now(); for (const c of cam.conns.values()) if (c.open && c._ok && !c._guest && c._here && now - c._seen < 15000) return true; return false; }
 async function torchSync(){
   if (!cam.stream || cam.opening || !cam.torchCap || cam.shot) return;
   const want = cam.torchWant && (!cam.autoTorch || camPresent());
@@ -635,24 +663,57 @@ function camPeer(){
   mkPeer(PREFIX + cam.code, cam.main, (k, word) => { setDot($("camDot"), k); $("camStat").textContent = word; });
 }
 function camConn(p, conn, g){
-  conn._guest = g || null; conn._here = !g; conn._seen = Date.now();
+  conn._guest = g || null; conn._here = !g; conn._seen = Date.now(); conn._p = p; conn._ok = false; conn._admin = false;
   conn.on("open", () => {
     if (g && g.exp <= Date.now()){ try { conn.close() } catch(e){} return; }
     cam.conns.set(conn.peer, conn);
-    const call = p.call(conn.peer, cam.stream);
-    cam.calls.set(conn.peer, call);
-    call.on("close", () => { if (cam.calls.get(conn.peer) === call) cam.calls.delete(conn.peer); });
-    [600, 2500, 6000].forEach(ms => setTimeout(camTune, ms));
-    if (g){ camSend({ t:"guest", exp:g.exp, now:Date.now() }, conn); camAct(conn); }
-    else { camState(conn); camAct(conn); camSend({ t:"events", list:cam.events }, conn); }
-    camCount(); torchSync();
+    if (g) return camLetIn(conn);
+    conn._helloT = setTimeout(() => { if (!conn._dev) try { conn.close() } catch(e){} }, 15000);   // must say who it is
   });
-  conn.on("data", m => { if (!conn._guest) camCmd(m, conn).catch(()=>{}); });   // a guest link cannot control anything
+  conn.on("data", m => { if (conn._guest) return;                       // a guest link cannot control anything
+    if (conn._ok) camCmd(m, conn).catch(()=>{}); else camHello(m, conn); });
   const bye = () => { const c = cam.calls.get(conn.peer); if (c) { try { c.close() } catch(e){} cam.calls.delete(conn.peer); }
-    if (cam.conns.get(conn.peer) === conn) cam.conns.delete(conn.peer); camCount(); torchSync(); };
+    if (cam.conns.get(conn.peer) === conn) cam.conns.delete(conn.peer); camCount(); torchSync(); if (!conn._guest) camDevs(); };
   conn.on("close", bye); conn.on("error", bye);
 }
-function camCount(){ $("camViewers").textContent = cam.conns.size; }
+function camLetIn(conn){
+  conn._ok = true;
+  const call = conn._p.call(conn.peer, cam.stream);
+  cam.calls.set(conn.peer, call);
+  call.on("close", () => { if (cam.calls.get(conn.peer) === call) cam.calls.delete(conn.peer); });
+  [600, 2500, 6000].forEach(ms => setTimeout(camTune, ms));
+  if (conn._guest){ camSend({ t:"guest", exp:conn._guest.exp, now:Date.now() }, conn); camAct(conn); }
+  else { camState(conn); camAct(conn); camSend({ t:"events", list:cam.events }, conn); }
+  camCount(); torchSync(); camDevs();
+}
+function camHello(m, conn){
+  if (!m || m.t !== "hello" || conn._dev) return;
+  const dev = String(m.dev || "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
+  if (dev.length < 12){ try { conn.close() } catch(e){} return; }
+  clearTimeout(conn._helloT);
+  conn._dev = dev; conn._name = String(m.name || "").replace(/\s+/g, " ").trim().slice(0, 24) || "Device";
+  let d = cam.devs.find(x => x.dev === dev);
+  if (!d && !cam.devs.some(x => x.admin)){ d = { dev, pid:rnd(10), name:conn._name, admin:true, at:Date.now() }; cam.devs.push(d); }
+  if (d){ d.name = conn._name; devSave(); conn._pid = d.pid; conn._admin = !!d.admin;
+    camSend({ t:"role", role: d.admin ? "admin" : "watcher", pid:d.pid }, conn); return camLetIn(conn); }
+  const waiting = [...cam.conns.values()].filter(c => !c._ok && c._dev && !c._guest);
+  if (waiting.length > 5){ camSend({ t:"denied" }, conn); setTimeout(() => { try { conn.close() } catch(e){} }, 300); return; }
+  conn._pid = "w" + rnd(10);
+  camSend({ t:"wait" }, conn); camDevs();
+  tgText(conn._name + " wants to watch the printer. Open Print Cam to let it in.");
+}
+/* the admin's device list: who is allowed, who is watching right now, who is waiting at the door */
+function camDevs(){
+  const conns = [...cam.conns.values()].filter(c => c.open);
+  camSend({ t:"devs", adm:true,
+    list: cam.devs.map(d => ({ pid:d.pid, name:d.name, admin:!!d.admin, on: conns.some(c => c._ok && c._pid === d.pid) })),
+    wait: conns.filter(c => !c._ok && c._dev && !c._guest).map(c => ({ pid:c._pid, name:c._name })),
+    guests: conns.filter(c => c._ok && c._guest).length });
+}
+function camKick(c, why){ camSend({ t:why }, c); c._ok = false;
+  const call = cam.calls.get(c.peer); if (call){ try { call.close() } catch(e){} cam.calls.delete(c.peer); }   // the picture stops at once
+  setTimeout(() => { try { c.close() } catch(e){} }, 400); }
+function camCount(){ $("camViewers").textContent = [...cam.conns.values()].filter(c => c._ok).length; }
 function guestSync(){
   const now = Date.now(), n = cam.guests.length;
   cam.guests = cam.guests.filter(g => g && g.exp > now);
@@ -664,11 +725,23 @@ function guestSync(){
   if (cam.guests.length !== n){ store.set("guests", JSON.stringify(cam.guests)); camState(); }
 }
 
+const ADMIN_ONLY = ["set","det","clear","delEv","guest","tg","auto","allow","deny","kick"];
 async function camCmd(m, conn){
   if (!m || typeof m !== "object") return;
   conn._seen = Date.now();
+  if (ADMIN_ONLY.includes(m.t) && !conn._admin) return;
   const vt = cam.stream && cam.stream.getVideoTracks()[0];
   if (m.t === "hi"){ conn._here = !!m.here; torchSync(); }
+  else if (m.t === "name"){ const d = cam.devs.find(x => x.dev === conn._dev), n = String(m.name || "").replace(/\s+/g, " ").trim().slice(0, 24);
+    if (d && n){ d.name = conn._name = n; devSave(); camDevs(); } }
+  else if (m.t === "allow"){ const c = [...cam.conns.values()].find(c => !c._ok && !c._guest && c._dev && c._pid === m.pid);
+    if (!c || cam.devs.length >= 12) return;
+    if (!cam.devs.some(d => d.dev === c._dev)) cam.devs.push({ dev:c._dev, pid:c._pid, name:c._name, admin:false, at:Date.now() });
+    devSave(); camSend({ t:"role", role:"watcher", pid:c._pid }, c); camLetIn(c); }
+  else if (m.t === "deny"){ const c = [...cam.conns.values()].find(c => !c._ok && !c._guest && c._pid === m.pid); if (c){ camKick(c, "denied"); setTimeout(camDevs, 500); } }
+  else if (m.t === "kick"){ const d = cam.devs.find(x => x.pid === m.pid && !x.admin); if (!d) return;
+    cam.devs = cam.devs.filter(x => x !== d); devSave();
+    cam.conns.forEach(c => { if (c._dev === d.dev) camKick(c, "kicked"); }); setTimeout(camDevs, 500); }
   else if (m.t === "set"){
     let reopen = false;
     if (RES[m.res] && m.res !== cam.set.res){ cam.set.res = m.res; reopen = true; }
@@ -814,6 +887,7 @@ $("copyLink").onclick = async () => {
   setTimeout(() => $("camCode").textContent = fmtCode(cam.code), 1600);
 };
 armed($("newCode"), () => { cam.code = genCode(); store.set("camCode", cam.code); $("camCode").textContent = fmtCode(cam.code);
+  cam.devs = []; devSave();                                      // a new code starts over: the next phone to join is the admin
   cam.conns.forEach(c => { if (!c._guest) try { c.close() } catch(e){} }); camPeer(); });
 $("dimBtn").onclick = () => { $("dim").hidden = false; };
 { let last = 0; $("dim").addEventListener("pointerup", () => { const n = Date.now(); if (n - last < 450){ $("dim").hidden = true; haptic("ok"); } last = n; }); }
@@ -821,7 +895,7 @@ $("camBack").onclick = () => { store.set("mode",""); location.hash = ""; locatio
 $("rotHint").onclick = () => $("rotHint").classList.add("gone");
 
 /* ====================================================== SAVED CAMERAS */
-function savedCams(){ const a = store.json("cams", []); return Array.isArray(a) ? a.filter(c => c && cleanCode(c.code).length >= 6) : []; }
+function savedCams(){ const a = store.json("cams", []); return Array.isArray(a) ? a.filter(c => c && cleanCode(c.code).length >= 4) : []; }
 function saveCam(code, patch){ const a = savedCams(); let c = a.find(c => c.code === code);
   if (!c){ c = { code, name:"Printer" }; a.push(c); } Object.assign(c, patch || {});
   store.set("cams", JSON.stringify(a)); }
@@ -842,9 +916,14 @@ function renderSaved(){
 const vw = { peer:null, conn:null, call:null, stream:null, code:null, guest:false, gexp:0, over:false, state:null, act:null, actAt:0, rot:0, dz:1, px:0, py:0, timer:null,
   lastBytes:0, lastT:0, stall:0, rec:null, recAt:0, chunks:[], events:[], seen:new Set(), link:"", stat:"", kind:"wait" };
 const zm = { hw:false, min:1, max:4, v:1 };
+/* this phone's own id (secret, random) and the name the admin sees */
+const ME = (() => { let d = store.get("dev"); if (!d || d.length < 12){ d = rnd(20); store.set("dev", d); } return d; })();
+const guessName = () => { const u = navigator.userAgent; return /iPad/.test(u) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android phone" : /Mac/.test(u) ? (navigator.maxTouchPoints > 1 ? "iPad" : "Mac") : "Computer"; };
+const myName = () => store.get("devName") || guessName();
+function setRole(r){ vw.role = r; const b = document.body.classList; b.toggle("admin", r === "admin"); b.toggle("watcher", r === "watcher"); b.toggle("pend", r === "wait"); }
 
 function viewStart(code, guest){
-  vw.code = code; vw.guest = !!guest; document.body.classList.toggle("guest", vw.guest);
+  vw.code = code; vw.guest = !!guest; document.body.classList.toggle("guest", vw.guest); setRole(""); $("devIn").value = myName();
   if (!guest){ store.set("viewCode", code); store.set("mode","view"); saveCam(code); }
   $("vTitle").textContent = guest ? "Guest" : camName(code); $("nameIn").value = guest ? "" : camName(code);
   show("view"); history.replaceState(null, "", location.pathname + (guest ? "?g=" : "?r=") + code + "#view");
@@ -868,7 +947,9 @@ function vPeer(){
   const p = vw.peer = new Peer({ config:ICE });
   p.on("open", () => {
     const c = vw.conn = p.connect(PREFIX + (vw.guest ? "g-" : "") + vw.code, { reliable:true });
-    c.on("open", () => { vStatus("wait", "Opening the picture…"); vSend({ t:"hi", here: document.visibilityState === "visible" }); });
+    c.on("open", () => { vStatus("wait", "Opening the picture…");
+      if (!vw.guest) vSend({ t:"hello", dev:ME, name:myName(), app:APP });
+      vSend({ t:"hi", here: document.visibilityState === "visible" }); });
     c.on("data", vData);
     c.on("close", () => { if (vw.peer === p && vw.conn === c && !vw.over){ vStatus("bad", "Connection lost"); vRestart(2500); } });
   });
@@ -921,6 +1002,11 @@ function vData(m){
   } else if (m.t === "act"){ vw.act = m; vw.actAt = Date.now(); renderAct(); }
   else if (m.t === "guest"){ vw.gexp = Date.now() + (m.exp - m.now); $("vTitle").textContent = "Guest · " + ago(m.exp - m.now); }
   else if (m.t === "bye"){ vEnd("This link has ended"); }
+  else if (m.t === "role"){ setRole(m.role); vw.pid = m.pid; renderAct(); }
+  else if (m.t === "wait"){ setRole("wait"); vStatus("wait", "Waiting for the admin to let you in"); }
+  else if (m.t === "denied"){ setRole("wait"); vEnd("The admin didn't let this device in"); }
+  else if (m.t === "kicked"){ setRole("wait"); vEnd("The admin removed this device"); }
+  else if (m.t === "devs"){ renderDevs(m); }
   else if (m.t === "events"){ vw.events = visible(Array.isArray(m.list) ? m.list : []); vw.events.forEach(e => vw.seen.add(e.id)); renderHist(); }
   else if (m.t === "event" && m.ev && !vw.seen.has(m.ev.id) && visible([m.ev]).length){
     vw.seen.add(m.ev.id); vw.events.unshift(m.ev); vw.events = vw.events.slice(0, 25); renderHist();
@@ -933,6 +1019,7 @@ function vData(m){
 function renderAct(){
   const a = vw.act, live = vw.conn && vw.conn.open && vw.kind === "live"; let txt, cls = "";
   if (vw.over) txt = "Ended";
+  else if (vw.role === "wait"){ txt = "Waiting for approval"; cls = "wait"; }
   else if (!live || !a){ txt = vw.kind === "bad" ? "Offline" : "Connecting"; cls = vw.kind === "bad" ? "" : "wait"; }
   else if (!a.on) txt = "Watch off";
   else if (a.active){ txt = "Printing" + (a.since ? " · " + dur(a.now - a.since + (Date.now() - vw.actAt)) : ""); cls = "ok"; }
@@ -950,7 +1037,7 @@ function renderHist(){
     if (isThumb(e.thumb)){ const im = document.createElement("img"); im.alt = ""; im.src = e.thumb; ph.appendChild(im); } else ph.innerHTML = icon("nozzle");
     const tx = document.createElement("span"); tx.className = "tx"; const b = document.createElement("b"); const k = document.createElement("i"); k.style.setProperty("--k", EVC[e.kind] || "var(--gray)");
     b.append(k, info[0]); const s = document.createElement("small"); s.textContent = tm; tx.append(b, s);
-    const del = document.createElement("button"); del.className = "fx mat"; del.setAttribute("aria-label", "Delete. Tap twice."); del.innerHTML = icon("x");
+    const del = document.createElement("button"); del.className = "fx mat adm"; del.setAttribute("aria-label", "Delete. Tap twice."); del.innerHTML = icon("x");
     armed(del, () => { forget([e.id]); vw.events = vw.events.filter(x => x.id !== e.id); renderHist(); vSend({ t:"delEv", id:e.id }); });
     card.onclick = () => { if (!isThumb(e.thumb)) return; $("modalImg").src = e.thumb; $("modalT").textContent = info[0] + " · " + tm; $("modal").hidden = false; };
     card.append(ph, tx, del); box.appendChild(card); });
@@ -959,9 +1046,9 @@ function beep(){ if (!$("swBeep").checked) return;
   try { const a = beep.c || (beep.c = new (window.AudioContext || window.webkitAudioContext)()); a.resume && a.resume();
     [0, .45].forEach(t => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = .18; o.connect(g); g.connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .3); }); } catch(e){} }
 let alertT = 0;
-function showAlert(t, s){ $("alertT").textContent = t; $("alertS").textContent = s; $("alert").hidden = false; beep(); haptic("warn");
+function showAlert(t, s, toSettings){ vw.alertSet = !!toSettings; $("alertT").textContent = t; $("alertS").textContent = s; $("alert").hidden = false; beep(); haptic("warn");
   clearTimeout(alertT); alertT = setTimeout(() => { $("alert").hidden = true; }, 12000); }
-$("alert").onclick = () => { $("alert").hidden = true; };
+$("alert").onclick = () => { $("alert").hidden = true; if (vw.alertSet){ vw.alertSet = false; $("setScrim").hidden = false; $("devList").scrollIntoView({ block:"center" }); } };
 $("modal").onclick = () => { $("modal").hidden = true; };
 
 const stamp = () => new Date().toISOString().replace(/[:T]/g,"-").slice(0,19);
@@ -1108,6 +1195,27 @@ armed($("clearHist"), () => { store.set("cleared-" + vw.code, Date.now()); vw.ev
 $("nameIn").onchange = e => { const n = e.target.value.trim().slice(0, 30); if (n && !vw.guest){ saveCam(vw.code, { name:n }); $("vTitle").textContent = n; } };
 $("viewBack").onclick = () => { saveThumb(); store.set("mode",""); location.href = location.pathname + "#home"; };
 
+/* admin: devices list, people waiting to come in, and how many are watching */
+function renderDevs(m){
+  const box = $("devList"); box.textContent = ""; vw.waitSeen = vw.waitSeen || new Set();
+  const row = (tileBg, ic, name, sub) => { const r = document.createElement("div"); r.className = "row";
+    const ti = document.createElement("span"); ti.className = "tile"; ti.style.background = tileBg; ti.innerHTML = icon(ic);
+    const t = document.createElement("span"); t.className = "t"; const b = document.createElement("b"); b.textContent = name; const sm = document.createElement("small"); sm.textContent = sub; t.append(b, sm);
+    r.append(ti, t); box.appendChild(r); return r; };
+  const btn = (cls, ic, label) => { const x = document.createElement("button"); x.className = "ib " + cls; x.setAttribute("aria-label", label); x.innerHTML = icon(ic); return x; };
+  (m.wait || []).forEach(w => { const r = row("var(--tint)", "people", w.name, "Wants to watch");
+    const ok = btn("ok", "check", "Let " + w.name + " in"); ok.onclick = () => { vSend({ t:"allow", pid:w.pid }); haptic("ok"); };
+    const no = btn("no", "x", "Don't let " + w.name + " in"); no.onclick = () => vSend({ t:"deny", pid:w.pid });
+    r.append(ok, no);
+    if (!vw.waitSeen.has(w.pid)){ vw.waitSeen.add(w.pid); showAlert(w.name + " wants to watch", "Tap to let it in, or not.", true); } });
+  (m.list || []).forEach(d => { const me = d.pid === vw.pid;
+    const r = row(d.admin ? "var(--tint)" : "var(--gray)", "phone", d.name + (me ? " (this one)" : ""), (d.admin ? "Admin · " : "") + (d.on ? "Watching now" : "Not watching"));
+    if (!d.admin){ const x = btn("no", "x", "Remove " + d.name + ". Tap twice."); armed(x, () => vSend({ t:"kick", pid:d.pid })); r.appendChild(x); } });
+  if (m.guests) row("var(--green)", "link", "Guests", m.guests + " watching with a guest link");
+  $("watchN").textContent = (m.list || []).filter(d => d.on).length + (m.guests || 0);
+}
+$("devIn").onchange = e => { const n = e.target.value.replace(/\s+/g, " ").trim().slice(0, 24); if (!n) return; store.set("devName", n); vSend({ t:"name", name:n }); };
+
 /* Telegram: the token goes straight to the camera phone over the encrypted link and is never kept here */
 function renderTg(t){
   t = t || {};
@@ -1160,14 +1268,14 @@ setInterval(async () => {
 /* ====================================================== BOOT */
 $("goCam").onclick = camStart;
 $("addBtn").onclick = () => { $("codeIn").focus(); };
-$("goView").onclick = e => { e.preventDefault(); const c = cleanCode($("codeIn").value); if (c.length < 6){ $("codeIn").focus(); return; } viewStart(c); };
+$("goView").onclick = e => { e.preventDefault(); const c = cleanCode($("codeIn").value); if (c.length !== 4){ $("codeIn").focus(); return; } viewStart(c); };
 $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") $("goView").click(); });
-$("codeIn").addEventListener("input", e => { const c = cleanCode(e.target.value).slice(0, 8); e.target.value = fmtCode(c); $("goView").disabled = c.length < 6; });
+$("codeIn").addEventListener("input", e => { const c = cleanCode(e.target.value).slice(0, 4); e.target.value = c.toUpperCase(); $("goView").disabled = c.length !== 4; });
 (function boot(){
   if (!window.Peer){ show("home"); $("schemeWarn").textContent = "Could not load the connection library. Check your internet and reload."; $("schemeWarn").hidden = false; return; }
   const q = new URLSearchParams(location.search), g = cleanCode(q.get("g")), r = cleanCode(q.get("r"));
   if (g.length >= 12) return viewStart(g, true);
-  if (r.length >= 6) return viewStart(r);
+  if (r.length >= 4) return viewStart(r);
   if (Date.now() - (+store.get("autoCam") || 0) < 120000){ store.set("autoCam", ""); return camStart(); }   // reloaded itself for an update
   const mode = store.get("mode"), saved = cleanCode(store.get("viewCode"));
   if (location.hash === "#view" && saved) return viewStart(saved);
