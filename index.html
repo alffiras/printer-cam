@@ -114,17 +114,19 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 .shake{ animation:shake .3s; }
 @keyframes shake{ 25%{ transform:translateX(-6px) } 75%{ transform:translateX(6px) } }
 
-/* today: swipe a row left to delete it */
-.ev{ min-height:68px; padding:0; overflow:hidden; --inset:72px; }
-.ev .slide{ position:relative; z-index:1; flex:1; display:flex; align-items:center; gap:12px; min-height:68px; padding:0 16px; background:var(--card); touch-action:pan-y; transition:transform .3s cubic-bezier(.2,.9,.3,1); cursor:pointer; }
-.ev .slide{ min-width:0; }
-.ev .slide > .t{ flex:1; min-width:0; overflow:hidden; }
-.ev .del{ position:absolute; right:0; top:0; bottom:0; width:84px; background:var(--red); color:#fff; font-size:15px; font-weight:500; display:grid; place-items:center; }
-.thumb{ width:44px; height:44px; border-radius:11px; overflow:hidden; background:var(--fill); flex:none; display:grid; place-items:center; color:var(--sec); }
-.thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+.tgrid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 16px; }
+.evc{ position:relative; display:flex; flex-direction:column; min-width:0; border-radius:20px; overflow:hidden; background:var(--card); text-align:left; transition:transform .15s; }
+.evc:active{ transform:scale(.97); }
+.evc .ph{ position:relative; aspect-ratio:16/10; background:var(--fill); display:grid; place-items:center; color:var(--ter); }
+.evc .ph img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.evc .ph svg{ width:34px; height:34px; }
+.evc .tx{ padding:9px 12px 11px; min-width:0; }
+.evc .tx b{ display:flex; align-items:center; gap:6px; font-size:15px; font-weight:600; letter-spacing:-.25px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.evc .tx b i{ width:7px; height:7px; border-radius:50%; flex:none; background:var(--k,var(--gray)); }
+.evc .tx small{ display:block; font-size:13px; color:var(--sec); margin-top:2px; }
+.evc .fx{ top:8px; right:8px; }
 .t b{ display:block; font-weight:500; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .t small{ display:block; font-size:14px; color:var(--sec); margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.1px; }
-.ev .v{ font-size:15px; }
 .empty{ min-height:56px; justify-content:center; color:var(--sec); font-size:15px; }
 
 /* captures */
@@ -341,14 +343,14 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
     <button id="bSnap" class="ctrl own"><i><svg><use href="#i-photo"/></svg></i>Photo</button>
     <button id="bRec" class="ctrl own"><i><svg style="width:28px;height:28px"><use id="recIcon" href="#i-rec"/></svg></i>Record</button>
   </div>
-  <div class="sec own">
-    <h2 class="h2">Today</h2>
-    <div id="hist" class="list" hidden></div>
-    <div id="histEmpty" class="list"><div class="row empty">Nothing yet today</div></div>
-  </div>
   <div class="sec" id="galBox" hidden>
     <h2 class="h2">Captures</h2>
     <div id="gallery" class="strip"></div>
+  </div>
+  <div class="sec own">
+    <h2 class="h2">Today</h2>
+    <div id="hist" class="tgrid" hidden></div>
+    <div id="histEmpty" class="list"><div class="row empty">Nothing yet today</div></div>
   </div>
 </div></section>
 
@@ -388,7 +390,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hand"/></svg></span><span class="t">Haptics</span><input id="swHap" type="checkbox" class="sw" checked></label>
     <button id="clearHist" class="row act red"><span class="tile" style="background:var(--red)"><svg><use href="#i-trash"/></svg></span><span class="t">Clear Today</span></button>
   </div>
-  <p class="foot">Today keeps the last 24 hours and clears itself. Swipe a moment left to delete it.</p>
+  <p class="foot">Today keeps the last 24 hours and clears itself. Tap × twice on a moment to delete it.</p>
 
   <div class="lh">Telegram</div>
   <div class="list ic">
@@ -925,34 +927,20 @@ function renderAct(){
   else txt = "Idle";
   $("word").textContent = txt; $("vState").className = "dot " + cls;
 }
-/* swipe a row to the left to show Delete, like Mail */
-function swipeRow(slide, onTap){
-  let x0 = null, y0 = 0, dx = 0, drag = false, open = false, dragged = 0;
-  const set = x => { slide.style.transform = x ? "translateX(" + x + "px)" : ""; };
-  slide.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = open ? -84 : 0; drag = false; });
-  slide.addEventListener("pointermove", e => { if (x0 == null) return; const mx = e.clientX - x0, my = e.clientY - y0;
-    if (!drag){ if (Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)){ drag = true; slide.style.transition = "none"; try { slide.setPointerCapture(e.pointerId) } catch(_){} }
-      else { if (Math.abs(my) > 8) x0 = null; return; } }
-    dx = clamp((open ? -84 : 0) + mx, -130, 0); set(dx); });
-  const end = () => { if (x0 == null) return; x0 = null; slide.style.transition = "";
-    if (drag){ dragged = Date.now(); const was = open; open = dx < -42; set(open ? -84 : 0); if (open && !was) haptic("tick"); } };
-  slide.addEventListener("pointerup", end); slide.addEventListener("pointercancel", end);
-  slide.addEventListener("click", () => { if (Date.now() - dragged < 350) return; if (open){ open = false; set(0); return; } onTap(); });
-}
+/* today: two columns of cards; tap one for its photo, × twice to delete it */
+const EVC = { stopped:"var(--tint)", big:"var(--red)", resumed:"var(--green)" };
 function renderHist(){
   const box = $("hist"); box.textContent = ""; $("histEmpty").hidden = vw.events.length > 0; box.hidden = !vw.events.length;
   vw.events.forEach(e => { const info = EV[e.kind] || [e.kind, "", 0], tm = clock(e.ts);
-    const row = document.createElement("div"); row.className = "row ev";
-    const del = document.createElement("button"); del.className = "del"; del.textContent = "Delete";
-    const slide = document.createElement("div"); slide.className = "slide"; slide.setAttribute("role", "button"); slide.setAttribute("aria-label", info[0] + " at " + tm);
-    const th = document.createElement("span"); th.className = "thumb";
-    if (isThumb(e.thumb)){ const im = document.createElement("img"); im.alt = ""; im.src = e.thumb; th.appendChild(im); } else th.innerHTML = icon("nozzle");
-    const t = document.createElement("span"); t.className = "t"; const b = document.createElement("b"); b.textContent = info[0]; const s = document.createElement("small"); s.textContent = info[1].replace(/\.$/, ""); t.append(b, s);
-    const v = document.createElement("span"); v.className = "v"; v.textContent = tm;
-    slide.append(th, t, v);
-    swipeRow(slide, () => { if (!isThumb(e.thumb)) return; $("modalImg").src = e.thumb; $("modalT").textContent = info[0] + " · " + tm; $("modal").hidden = false; });
-    del.onclick = () => { haptic("ok"); vw.events = vw.events.filter(x => x.id !== e.id); renderHist(); vSend({ t:"delEv", id:e.id }); };
-    row.append(del, slide); box.appendChild(row); });
+    const card = document.createElement("div"); card.className = "evc"; card.setAttribute("role", "button"); card.setAttribute("aria-label", info[0] + " at " + tm);
+    const ph = document.createElement("span"); ph.className = "ph";
+    if (isThumb(e.thumb)){ const im = document.createElement("img"); im.alt = ""; im.src = e.thumb; ph.appendChild(im); } else ph.innerHTML = icon("nozzle");
+    const tx = document.createElement("span"); tx.className = "tx"; const b = document.createElement("b"); const k = document.createElement("i"); k.style.setProperty("--k", EVC[e.kind] || "var(--gray)");
+    b.append(k, info[0]); const s = document.createElement("small"); s.textContent = tm; tx.append(b, s);
+    const del = document.createElement("button"); del.className = "fx mat"; del.setAttribute("aria-label", "Delete. Tap twice."); del.innerHTML = icon("x");
+    armed(del, () => { vw.events = vw.events.filter(x => x.id !== e.id); renderHist(); vSend({ t:"delEv", id:e.id }); });
+    card.onclick = () => { if (!isThumb(e.thumb)) return; $("modalImg").src = e.thumb; $("modalT").textContent = info[0] + " · " + tm; $("modal").hidden = false; };
+    card.append(ph, tx, del); box.appendChild(card); });
 }
 function beep(){ if (!$("swBeep").checked) return;
   try { const a = beep.c || (beep.c = new (window.AudioContext || window.webkitAudioContext)()); a.resume && a.resume();
