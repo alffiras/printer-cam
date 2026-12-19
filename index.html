@@ -170,6 +170,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 .camcard .ov b{ display:block; font-size:20px; font-weight:600; letter-spacing:-.4px; }
 .camcard .ov span{ display:block; font-size:14px; opacity:.85; margin-top:2px; }
 .camcard .fx{ top:12px; right:12px; width:30px; height:30px; }
+.fx{ z-index:4; }   /* above the invisible haptic switch (z-index 3) of the card's own Watch button, so a tap on × reaches the × */
 .go{ flex:none; width:32px; height:32px; border-radius:50%; background:var(--tint); color:#fff; display:grid; place-items:center; transition:opacity .2s; }
 .go .i{ width:17px; height:17px; }
 .go:disabled{ opacity:.3; }
@@ -484,7 +485,7 @@ body:not(.admin) .adm{ display:none !important; }
   </div>
 
   <p class="foot" id="vInfo" style="text-align:center;margin-top:26px">—</p>
-  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 11</p>
+  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 12</p>
 </div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -493,7 +494,7 @@ body:not(.admin) .adm{ display:none !important; }
 const $ = id => document.getElementById(id);
 const PREFIX = "ain3d-v1-";
 const DAY = 864e5;
-const APP = 10;  // page build: a newer watching phone asks an older camera iPhone to reload itself
+const APP = 11;  // page build: a newer watching phone asks an older camera iPhone to reload itself
 const RES = { "4k":[3840,2160,25], "1080":[1920,1080,10], "720":[1280,720,5], "480":[640,480,2] }; // w,h,auto Mbps
 const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
   json(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } } };
