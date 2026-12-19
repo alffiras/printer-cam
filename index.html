@@ -278,6 +278,12 @@ body:not(.admin) .adm{ display:none !important; }
   body[data-page="view"] .zs{ position:absolute; left:auto; right:calc(100% + 16px); top:50%; bottom:auto; margin-top:-37px; width:min(62vw,480px); }   /* beside the buttons, not over them */
 }
 @media (prefers-reduced-motion:reduce){ *{ animation-duration:.01s !important; transition-duration:.01s !important; } }
+
+/* liquid glass (liquid-dom, WebGPU): a canvas over the picture, clipped to the controls, bends the picture through each one.
+   A control on that glass gives up its frosted fill and keeps its icon or text and its shadow. */
+.lgc{ position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none; }
+.lg{ background:transparent !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 3px 12px rgba(0,0,0,.2) !important; text-shadow:0 1px 3px rgba(0,0,0,.35); }
+.lg svg{ filter:drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
 </style>
 </head>
 <body>
@@ -451,6 +457,7 @@ body:not(.admin) .adm{ display:none !important; }
   <div class="list ic">
     <label class="row"><span class="tile" style="background:var(--red)"><svg><use href="#i-sound"/></svg></span><span class="t">Sound</span><input id="swBeep" type="checkbox" class="sw" switch checked></label>
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hand"/></svg></span><span class="t">Haptics</span><input id="swHap" type="checkbox" class="sw" switch checked></label>
+    <label class="row"><span class="tile" style="background:var(--teal)"><svg><use href="#i-lens"/></svg></span><span class="t">Liquid Glass<small id="lgNote" hidden>Needs WebGPU: iOS 26 or newer</small></span><input id="swGlass" type="checkbox" class="sw" switch checked></label>
   </div>
 
   <div class="adm">
@@ -477,7 +484,7 @@ body:not(.admin) .adm{ display:none !important; }
   </div>
 
   <p class="foot" id="vInfo" style="text-align:center;margin-top:26px">—</p>
-  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 10</p>
+  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 11</p>
 </div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -486,7 +493,7 @@ body:not(.admin) .adm{ display:none !important; }
 const $ = id => document.getElementById(id);
 const PREFIX = "ain3d-v1-";
 const DAY = 864e5;
-const APP = 9;   // page build: a newer watching phone asks an older camera iPhone to reload itself
+const APP = 10;  // page build: a newer watching phone asks an older camera iPhone to reload itself
 const RES = { "4k":[3840,2160,25], "1080":[1920,1080,10], "720":[1280,720,5], "480":[640,480,2] }; // w,h,auto Mbps
 const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
   json(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } } };
@@ -1412,6 +1419,159 @@ setInterval(async () => {
     if (got && vw.stall >= 5){ vw.stall = 0; vStatus("bad", "The picture froze. Reconnecting…"); vRestart(0); }
   } catch(e){}
 }, 2000);
+
+/* ====================================================== LIQUID GLASS
+   Real refracting glass from liquid-dom (WebGPU) for the controls that sit on the live picture.
+   A canvas over the video draws the picture again (same place, rotation, zoom and pan as the video)
+   and bends it through each control's glass. The canvas is clipped to those controls, so everywhere
+   else the real video shows at full sharpness; icons and text stay normal page elements on top.
+   No WebGPU, an error, or the switch off: the canvas goes away and the frosted look stays. */
+const LG = { dev:null, ad:null, lib:null, fmt:null, pipes:{}, samp:null, busy:false, dead:false, lost:0, raf:0, surf:[] };
+const LG_SURF = [
+  { page:"view", video:"vVideo", bg:[28,28,30], sel:"#stage .mat, #viewBack, #view .head, #view .ctrl i" },
+  { page:"cam", video:"camVideo", bg:[0,0,0], sel:"#cam .mat" } ];
+const LG_LOOK = { blur:3, bezelWidth:12, thickness:44, ior:1.5, dispersion:.08, spacing:2,
+  tint:{ r:0, g:0, b:0, a:.16 }, specularOpacity:.55, shadowColor:{ r:0, g:0, b:0, a:0 } };   // the shadow is the control's own CSS shadow
+const LG_CLIP = !!(window.CSS && CSS.supports && CSS.supports("clip-path", 'path("M0 0H1V1Z")'));
+/* the picture, placed like the video: canvas pixel -> picture uv; outside the picture, the stage colour */
+const lgWgsl = ext => `
+struct U { a: vec4f, b: vec4f, bg: vec4f };
+@group(0) @binding(0) var<uniform> u: U;
+@group(0) @binding(1) var smp: sampler;
+@group(0) @binding(2) var tex: ${ext ? "texture_external" : "texture_2d<f32>"};
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+@fragment fn fs(@builtin(position) q: vec4f) -> @location(0) vec4f {
+  let uv = vec2f(dot(u.a.xyz, vec3f(q.xy, 1.0)), dot(u.b.xyz, vec3f(q.xy, 1.0)));
+  let c = ${ext ? "textureSampleBaseClampToEdge(tex, smp, clamp(uv, vec2f(0.0), vec2f(1.0)))" : "textureSampleLevel(tex, smp, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0)"};
+  let inside = all(uv >= vec2f(0.0)) && all(uv <= vec2f(1.0));
+  return select(u.bg, vec4f(c.rgb, 1.0), inside);
+}`;
+const lgWanted = () => store.get("glass") !== "0";
+async function lgStart(){
+  if (LG.dev || LG.busy || LG.dead || !navigator.gpu || !lgWanted()) return;
+  LG.busy = true;
+  try {
+    LG.lib = LG.lib || await import("./liquid-dom.js?v=1");
+    const ad = await navigator.gpu.requestAdapter(); if (!ad) throw new Error("no WebGPU adapter");
+    const dev = await ad.requestDevice(), U = GPUTextureUsage;
+    if (!lgWanted()){ dev.destroy(); return; }
+    dev.addEventListener("uncapturederror", e => { if (LG.dev === dev) lgFail(e.error && e.error.message); });
+    dev.lost.then(i => { if (LG.dev !== dev) return; console.warn("Liquid glass: GPU lost,", i.reason, i.message); lgOff(); if (++LG.lost < 3) setTimeout(lgStart, 2000); });
+    LG.fmt = navigator.gpu.getPreferredCanvasFormat();
+    const pipe = ext => { const mod = dev.createShaderModule({ code:lgWgsl(ext) });
+      return dev.createRenderPipeline({ layout:"auto", vertex:{ module:mod, entryPoint:"vs" }, fragment:{ module:mod, entryPoint:"fs", targets:[{ format:LG.fmt }] } }); };
+    LG.pipes = { copy:pipe(false), ext:typeof dev.importExternalTexture === "function" ? pipe(true) : null };
+    LG.samp = dev.createSampler({ magFilter:"linear", minFilter:"linear" });
+    LG.usage = { canvas:U.RENDER_ATTACHMENT | U.COPY_SRC | U.COPY_DST, pic:U.TEXTURE_BINDING | U.COPY_DST | U.RENDER_ATTACHMENT, back:U.RENDER_ATTACHMENT | U.TEXTURE_BINDING };
+    LG.ad = ad; LG.dev = dev;   // the adapter stays referenced while its device is in use
+    if (!LG.raf) LG.raf = requestAnimationFrame(lgTick);
+  } catch(e){ lgFail(e && e.message); }
+  finally { LG.busy = false; }
+}
+/* turn the glass off and give every control its frosted look back */
+function lgOff(){
+  for (const s of LG.surf){ s.gen++; lgMark(s, []); try { s.core.destroy(); } catch(e){} s.c.remove(); }
+  LG.surf = []; const d = LG.dev; LG.dev = null; LG.ad = null; if (d) try { d.destroy(); } catch(e){}
+}
+function lgFail(msg){ if (msg) console.warn("Liquid glass off:", msg); LG.dead = true; lgOff(); }
+function lgMark(s, els){ const keep = new Set(els);
+  for (const el of s.marked) if (!keep.has(el)) el.classList.remove("lg");
+  for (const el of els) el.classList.add("lg");
+  s.marked = els; }
+function lgMake(cfg){
+  const L = LG.lib, dev = LG.dev, v = $(cfg.video), c = document.createElement("canvas");
+  c.className = "lgc"; c.hidden = true; c.setAttribute("aria-hidden", "true"); v.after(c);
+  const ctx = c.getContext("webgpu");
+  ctx.configure({ device:dev, format:LG.fmt, alphaMode:"opaque", usage:LG.usage.canvas });
+  const scene = new L.Scene(), box = new L.Container(LG_LOOK); scene.add(box);
+  const s = { cfg, v, c, ctx, scene, box, core:new L.WebGpuGlassCore({ device:dev, format:LG.fmt }), glass:new Map(), marked:[], clip:"",
+    ubuf:dev.createBuffer({ size:48, usage:GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), sig:"", fresh:true, t:-1, at:0, seen:0, gen:0,
+    ext:!!LG.pipes.ext, rvfc:!!v.requestVideoFrameCallback };
+  /* a new picture frame -> draw again (one live chain of frame callbacks; re-arming retires the old one) */
+  s.arm = () => { if (!s.rvfc) return; const g = ++s.gen, f = () => { if (g !== s.gen) return; s.fresh = true; s.seen = performance.now(); v.requestVideoFrameCallback(f); }; v.requestVideoFrameCallback(f); };
+  s.arm();
+  return s;
+}
+function lgTick(now){
+  LG.raf = LG.dev ? requestAnimationFrame(lgTick) : 0;
+  if (!LG.dev) return;
+  for (const cfg of LG_SURF){
+    let s = LG.surf.find(x => x.cfg === cfg);
+    const on = !$(cfg.page).hidden && $("dim").hidden;   // nothing to draw on a hidden page or a dimmed camera iPhone
+    if (!on){ if (s && !s.c.hidden){ s.c.hidden = true; lgMark(s, []); s.sig = ""; } continue; }
+    try { if (!s){ s = lgMake(cfg); LG.surf.push(s); } lgDraw(s, now); }
+    catch(e){ lgFail(e && e.message); return; }
+  }
+}
+const lgRR = (x, y, w, h, r) => { const f = n => +n.toFixed(2); x = f(x); y = f(y); w = f(w); h = f(h); r = f(r);
+  return "M" + (x + r) + " " + y + "H" + (x + w - r) + "A" + r + " " + r + " 0 0 1 " + (x + w) + " " + (y + r) + "V" + (y + h - r) + "A" + r + " " + r + " 0 0 1 " + (x + w - r) + " " + (y + h)
+    + "H" + (x + r) + "A" + r + " " + r + " 0 0 1 " + x + " " + (y + h - r) + "V" + (y + r) + "A" + r + " " + r + " 0 0 1 " + (x + r) + " " + y + "Z"; };
+function lgDraw(s, now){
+  const { c, v } = s, dev = LG.dev, host = c.parentElement, W = host.clientWidth, H = host.clientHeight; if (!W || !H) return;   // the canvas fills its parent (it may still be hidden)
+  const dpr = Math.min(devicePixelRatio || 1, 2), pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  /* the glass: every control that lies on the picture, except while it is orange */
+  const hr = host.getBoundingClientRect(), L0 = hr.left + host.clientLeft, T0 = hr.top + host.clientTop, els = [], parts = [];
+  for (const el of document.querySelectorAll(s.cfg.sel)){
+    if (el.closest(".on,.flash")) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+    if (r.left < L0 - 1 || r.top < T0 - 1 || r.right > L0 + W + 1 || r.bottom > T0 + H + 1) continue;
+    const cs = getComputedStyle(el); if (cs.visibility === "hidden") continue;
+    els.push(el); parts.push([r.left - L0, r.top - T0, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2)]);
+  }
+  if (!els.length){ if (!c.hidden){ c.hidden = true; s.sig = ""; } lgMark(s, []); return; }   // no glass here right now: draw nothing
+  if (c.width !== pw || c.height !== ph){ c.width = pw; c.height = ph; }
+  /* where the video's picture sits on the canvas: its box, its transform (live, also mid-animation) and the contain fit */
+  const vw_ = v.videoWidth, vh_ = v.videoHeight, ready = vw_ > 0 && vh_ > 0 && v.readyState >= 2; let m = [0, 0, -1, 0, 0, -1];
+  if (ready && v.offsetWidth && v.offsetHeight){
+    const cs = getComputedStyle(v), o = cs.transformOrigin.split(" ").map(parseFloat), T = cs.transform && cs.transform !== "none" ? new DOMMatrix(cs.transform) : new DOMMatrix();
+    const I = new DOMMatrix().translateSelf(v.offsetLeft + o[0], v.offsetTop + o[1]).multiplySelf(T).translateSelf(-o[0], -o[1]).inverse();
+    const ew = v.offsetWidth, eh = v.offsetHeight, k = Math.min(ew / vw_, eh / vh_), cw = vw_ * k, ch = vh_ * k, cx = (ew - cw) / 2, cy = (eh - ch) / 2;
+    m = [I.a / dpr / cw, I.c / dpr / cw, (I.e - cx) / cw, I.b / dpr / ch, I.d / dpr / ch, (I.f - cy) / ch];
+  }
+  /* frame callbacks quiet for a second while the video runs: re-arm them and draw once */
+  if (s.rvfc && !s.fresh && v.currentTime !== s.t && now - s.seen > 1000){ s.seen = now; s.fresh = true; s.arm(); }
+  const fresh = s.fresh || (!s.rvfc && v.currentTime !== s.t && now - s.at > 30);
+  const sig = pw + "x" + ph + "|" + m.map(n => n.toPrecision(6)).join() + "|" + parts.map(p => p.map(n => n.toFixed(1)).join()).join(";");
+  if (sig === s.sig && !fresh) return;   // nothing moved and no new frame: keep the last picture
+  s.sig = sig; s.fresh = false; s.t = v.currentTime; s.at = now;
+
+  /* glass shapes follow their controls (presses, slides, rotation all included) */
+  const keep = new Set(els);
+  for (const [el, g] of s.glass) if (!keep.has(el)){ g.remove(); s.glass.delete(el); }
+  els.forEach((el, i) => { const [x, y, w, h, rad] = parts[i]; let g = s.glass.get(el);
+    if (!g){ g = new LG.lib.Glass({ width:w, height:h, cornerRadius:rad, cornerSmoothing:0 }); s.box.add(g); s.glass.set(el, g); }
+    g.x = x; g.y = y; g.width = w; g.height = h; g.cornerRadius = rad; });
+
+  /* the picture -> a canvas-sized backdrop: read straight from the video when the browser allows, else copy the frame */
+  let pic = null;
+  if (ready && s.ext) try { pic = dev.importExternalTexture({ source:v }); } catch(e){ s.ext = false; }
+  if (!pic){
+    const tw = ready ? vw_ : 1, th = ready ? vh_ : 1;
+    if (!s.pic || s.pic.width !== tw || s.pic.height !== th){ if (s.pic) s.pic.destroy(); s.pic = dev.createTexture({ size:[tw, th], format:"rgba8unorm", usage:LG.usage.pic }); s.bind = null; }
+    if (ready) try { dev.queue.copyExternalImageToTexture({ source:v }, { texture:s.pic }, [vw_, vh_]); } catch(e){}
+  }
+  if (!s.back || s.back.width !== pw || s.back.height !== ph){ if (s.back) s.back.destroy(); s.back = dev.createTexture({ size:[pw, ph], format:LG.fmt, usage:LG.usage.back }); }
+  const pipe = pic ? LG.pipes.ext : LG.pipes.copy;
+  const bind = pic ? dev.createBindGroup({ layout:pipe.getBindGroupLayout(0), entries:[{ binding:0, resource:{ buffer:s.ubuf } }, { binding:1, resource:LG.samp }, { binding:2, resource:pic }] })
+    : (s.bind = s.bind || dev.createBindGroup({ layout:pipe.getBindGroupLayout(0), entries:[{ binding:0, resource:{ buffer:s.ubuf } }, { binding:1, resource:LG.samp }, { binding:2, resource:s.pic.createView() }] }));
+  const bg = s.cfg.bg;
+  dev.queue.writeBuffer(s.ubuf, 0, new Float32Array([m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, bg[0] / 255, bg[1] / 255, bg[2] / 255, 1]));
+  const enc = dev.createCommandEncoder(), pass = enc.beginRenderPass({ colorAttachments:[{ view:s.back.createView(), loadOp:"clear", storeOp:"store", clearValue:{ r:0, g:0, b:0, a:1 } }] });
+  pass.setPipeline(pipe); pass.setBindGroup(0, bind); pass.draw(3); pass.end(); dev.queue.submit([enc.finish()]);
+  /* liquid-dom bends the backdrop through every glass shape, straight into the canvas */
+  s.core.render({ scene:s.scene, width:pw, height:ph, dpr, outputTexture:s.ctx.getCurrentTexture(), backdropTexture:s.back });
+  /* show the canvas only inside the glass shapes; the real video stays visible around them */
+  if (LG_CLIP){ const clip = 'path("' + parts.map(p => lgRR(...p)).join("") + '")'; if (clip !== s.clip){ c.style.clipPath = clip; s.clip = clip; } }
+  if (c.hidden) c.hidden = false;
+  lgMark(s, els);
+}
+$("swGlass").checked = lgWanted();
+if (!navigator.gpu){ $("swGlass").disabled = true; $("swGlass").checked = false; $("lgNote").hidden = false; }
+$("swGlass").onchange = e => { store.set("glass", e.target.checked ? "1" : "0"); LG.dead = false; LG.lost = 0; if (e.target.checked) lgStart(); else lgOff(); };
+lgStart();
 
 /* ====================================================== BOOT */
 $("goCam").onclick = camStart;
