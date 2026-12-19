@@ -72,6 +72,7 @@ svg{ display:block; flex:none; }
 #vVideo{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#1c1c1e; }
 .tracking #vVideo{ transition:transform .1s linear; }
 .veil{ position:absolute; inset:0; display:grid; place-items:center; background:rgba(28,28,30,.5); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); color:#fff; font-size:15px; font-weight:500; }
+.veil > span{ max-width:min(84%,440px); padding:0 20px; text-align:center; line-height:1.35; }
 #reticle{ position:absolute; width:36px; height:36px; margin:-18px 0 0 -18px; border-radius:50%; border:2px solid var(--tint); box-shadow:0 0 0 1px rgba(0,0,0,.2); pointer-events:none; transition:left .1s linear,top .1s linear; }
 #reticle.lost{ border-color:rgba(255,255,255,.7); border-style:dashed; }
 
@@ -94,6 +95,7 @@ svg{ display:block; flex:none; }
 .row + .row::before,.row + * > .row:first-child::before{ content:""; position:absolute; z-index:2; top:0; right:0; left:var(--inset,16px); border-top:.5px solid var(--sep); }
 .list.ic .row{ --inset:58px; }
 .row > .t{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row:has(.swb) > .t{ white-space:normal; padding:8px 0; line-height:1.2; }   /* switch rows wrap on small phones instead of cutting the label */
 .row .v{ color:var(--sec); white-space:nowrap; }
 .row .ch{ color:var(--ter); width:18px; height:18px; margin-left:-4px; }
 .row.act{ cursor:pointer; }
@@ -102,14 +104,23 @@ svg{ display:block; flex:none; }
 .row.red{ color:var(--red); }
 .tile{ width:30px; height:30px; border-radius:8px; display:grid; place-items:center; color:#fff; flex:none; font-size:11px; font-weight:700; letter-spacing:-.2px; }
 .tile svg{ width:19px; height:19px; }
-/* toggles: a drawn track and knob (.swv); the real switch lies invisible on top, so a finger taps and drags the real thing (and iPhone buzzes) */
-.swb{ position:relative; flex:none; width:51px; height:31px; }
+/* toggles, drawn like iOS 26: a track and a white capsule knob. Pressed, the knob swells into a clear glass lens
+   (real refracting glass where WebGPU runs, frosted elsewhere) and follows a sideways drag.
+   The real switch lies invisible on top, so a finger taps the real thing (and iPhone buzzes). */
+.swb{ position:relative; flex:none; width:63px; height:28px; touch-action:pan-y; -webkit-tap-highlight-color:transparent; }
 .swb > .sw{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; z-index:2; cursor:pointer; }
-.swv{ position:absolute; inset:0; border-radius:16px; background:var(--fill); transition:background .25s; pointer-events:none; }
-.swv::after{ content:""; position:absolute; left:2px; top:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16); transition:transform .25s cubic-bezier(.3,1.3,.5,1); }
+.swv{ position:absolute; inset:0; border-radius:14px; background:var(--fill); transition:background-color .3s; pointer-events:none; }
+.swk{ --x:0px; position:absolute; left:2px; top:2px; width:37px; height:24px; border-radius:12px; background:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.14),0 1px 1px rgba(0,0,0,.08); transform:translateX(var(--x));
+  transition:transform .45s cubic-bezier(.3,1.4,.5,1),background-color .2s,box-shadow .2s; }
 .sw:checked + .swv{ background:var(--green); }
-.sw:checked + .swv::after{ transform:translateX(20px); }
+.sw:checked + .swv .swk{ --x:22px; }
+.swb.prs .swk{ transform:translateX(var(--x)) scale(1.4,1.55); background:rgba(255,255,255,.3);
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.75),inset 0 1px 1.5px rgba(255,255,255,.9),0 4px 14px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(1.5px) saturate(1.8); backdrop-filter:blur(1.5px) saturate(1.8); transition-duration:.3s; }
+.swb.drag .swk{ transition:background-color .2s,box-shadow .2s; }   /* glued to the finger */
 .sw:disabled + .swv{ opacity:.4; }
+.swk.lgk{ background:transparent !important; box-shadow:0 4px 14px rgba(0,0,0,.16) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }   /* real glass is drawn over it; its shadow stays CSS */
 /* an invisible real switch over every button: iPhone only buzzes for a switch that a finger really taps */
 .hx{ position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; opacity:0; z-index:3; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 button:disabled > .hx,.nohx .hx{ display:none; }
@@ -183,7 +194,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 
 /* the camera phone */
 #cam{ position:fixed; inset:0; background:#000; color:#fff; z-index:10; color-scheme:dark; }
-#camVideo{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }   /* fills the screen; only this preview is cropped, viewers get the whole picture */
+#camVideo{ position:absolute; left:0; top:0; width:100%; height:100%; object-fit:cover; }   /* fills the screen (camFit sizes it); only this preview is cropped, viewers get the whole picture */
 .cbar{ position:absolute; left:max(16px,env(safe-area-inset-left)); right:max(16px,env(safe-area-inset-right)); display:flex; justify-content:space-between; align-items:flex-start; gap:8px; pointer-events:none; }
 .cbar.top{ top:max(14px,env(safe-area-inset-top)); }
 .cbar.bot{ bottom:max(14px,env(safe-area-inset-bottom)); align-items:flex-end; }
@@ -223,7 +234,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 .evc,.frame,#devList .row,#gList .row,#trkHint{ animation:pop .45s var(--spring) both; }
 .veil{ animation:fadein .35s var(--ease); }
 @keyframes pop{ from{ opacity:0; transform:scale(.9) } }
-.swv,.swv::after,select,.tile,.row{ transition-timing-function:var(--ease); }
+.swv,select,.tile,.row{ transition-timing-function:var(--ease); }   /* .swk keeps its own spring */
 #modal span{ font-size:15px; color:rgba(235,235,245,.7); }
 .scrim{ position:fixed; inset:0; z-index:40; background:rgba(0,0,0,.16); display:flex; align-items:flex-end; justify-content:center; animation:fade .35s var(--ease); }
 @keyframes fade{ from{ background:rgba(0,0,0,0) } }
@@ -237,7 +248,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 @keyframes rise{ from{ transform:translateY(100%) } }
 .scrim.out{ animation:fadeout .3s var(--ease) forwards; } .scrim.out .sheet{ animation:sink .3s cubic-bezier(.4,0,.6,1) forwards; }
 @keyframes fadeout{ to{ background:rgba(0,0,0,0) } } @keyframes sink{ to{ transform:translateY(100%) } }
-.shead{ position:sticky; top:0; z-index:5; padding:6px 16px 10px; }
+.shead{ position:sticky; top:0; z-index:5; padding:6px 16px 10px; touch-action:none; }   /* pulled down, it closes the sheet */
 /* rows slide under the title through frosted glass that fades out at its lower edge */
 .shead::before{ content:""; position:absolute; inset:0 0 -8px; z-index:-1; background:var(--sh-top); -webkit-backdrop-filter:blur(22px) saturate(1.8); backdrop-filter:blur(22px) saturate(1.8);
   -webkit-mask-image:linear-gradient(#000 68%,transparent); mask-image:linear-gradient(#000 68%,transparent); border-radius:38px 38px 0 0; pointer-events:none; }
@@ -246,7 +257,7 @@ select{ -webkit-appearance:none; appearance:none; flex:1; min-width:0; backgroun
 .shead .bar{ display:flex; align-items:center; justify-content:space-between; height:48px; }
 .shead .bar b{ font-size:17px; font-weight:600; }
 .lh{ font-size:13px; color:var(--sec); text-transform:uppercase; letter-spacing:-.05px; margin:24px 32px 7px; }
-.sheet .list:first-of-type{ margin-top:10px; }
+.shead + .list{ margin-top:10px; }
 
 .guest .own{ display:none !important; }
 body:not(.admin) .adm{ display:none !important; }
@@ -255,6 +266,8 @@ body:not(.admin) .adm{ display:none !important; }
 .wn svg{ width:13px; height:13px; }
 .ib.ok{ color:var(--green); } .ib.no{ color:var(--red); }
 .guest .ctrls{ justify-content:center; gap:36px; }
+.guest #bAudio{ display:none !important; }   /* guests get no sound */
+@media (max-width:350px){ .ctrls{ margin:22px 10px 0; } .ctrl{ width:56px; } .ctrl i{ width:54px; height:54px; } }   /* five buttons fit a 320 pt screen */
 
 /* phone turned sideways while watching: the picture fills the screen */
 @media (orientation:landscape) and (max-height:520px){
@@ -270,8 +283,9 @@ body:not(.admin) .adm{ display:none !important; }
   body[data-page="view"] .lt{ font-size:15px; font-weight:600; line-height:normal; letter-spacing:-.2px; }
   body[data-page="view"] .sub{ color:rgba(255,255,255,.85); margin:0; font-size:15px; white-space:nowrap; }
   body[data-page="view"] .stage .cap.tl{ left:auto !important; right:calc(max(16px,env(safe-area-inset-right)) + 70px); top:23px !important; }
-  body[data-page="view"] #bAudio{ right:auto !important; left:max(16px,env(safe-area-inset-left)); bottom:16px !important; width:40px; height:40px; }
-  body[data-page="view"] #trkHint{ left:50% !important; transform:translateX(-50%); bottom:20px !important; }
+  body[data-page="view"] #bAudio{ right:auto !important; left:max(16px,env(safe-area-inset-left)); bottom:max(16px,env(safe-area-inset-bottom)) !important; width:40px; height:40px; }
+  body[data-page="view"] #trkHint{ left:0 !important; right:0; margin:0 auto; width:max-content; transform:none; bottom:max(20px,env(safe-area-inset-bottom)) !important; }   /* centred without a transform, so the pop animation can't shift it */
+  body[data-page="view"] .veil > span{ max-width:min(60vw,440px); }
   body[data-page="view"] .ctrls{ position:fixed; z-index:7; right:max(16px,env(safe-area-inset-right)); top:50%; transform:translateY(-50%); margin:0; flex-direction:column; gap:10px; }
   body[data-page="view"] .ctrl{ width:50px; font-size:0; gap:0; }
   body[data-page="view"] .ctrl i{ width:50px; height:50px; font-size:17px; background:rgba(0,0,0,.32); color:#fff; -webkit-backdrop-filter:blur(18px) saturate(1.6); backdrop-filter:blur(18px) saturate(1.6); box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2); }
@@ -289,9 +303,9 @@ body:not(.admin) .adm{ display:none !important; }
 .lgc.lgf{ position:fixed; z-index:1; }
 @media (orientation:landscape) and (max-height:520px){ body[data-page="view"] #view > .lgf{ z-index:6; } }   /* sideways the picture is a layer of its own (5) */
 .lg{ background:transparent !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; box-shadow:0 3px 12px rgba(0,0,0,.2) !important; }
+.lg.arm{ background:var(--red) !important; }   /* armed red shows at once, before the glass lets go of it */
 .lgd{ text-shadow:0 1px 3px rgba(0,0,0,.35); }
 .lgd svg{ filter:drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
-.lgk::after{ background:transparent !important; box-shadow:none !important; }
 </style>
 </head>
 <body>
@@ -344,7 +358,7 @@ body:not(.admin) .adm{ display:none !important; }
   <div class="list ic">
     <button id="goCam" class="row act"><span class="tile" style="background:var(--tint)"><svg><use href="#i-phone"/></svg></span><span class="t">Use This iPhone as a Camera</span><svg class="ch"><use href="#i-chev"/></svg></button>
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hash"/></svg></span>
-      <input id="codeIn" class="tin left code" placeholder="Enter a Code" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" aria-label="Camera code">
+      <input id="codeIn" class="tin left code" placeholder="Enter a Code" inputmode="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="4" aria-label="Camera code">
       <button id="goView" class="go" aria-label="Watch" disabled><svg class="i"><use href="#i-arrow"/></svg></button></label>
   </div>
   <p class="foot">Open this page on your old iPhone and choose Use This iPhone as a Camera. Then enter its 4-character code here. The first phone to join becomes the admin; anyone after that waits for the admin to let them in.</p>
@@ -465,7 +479,6 @@ body:not(.admin) .adm{ display:none !important; }
   <div class="list ic">
     <label class="row"><span class="tile" style="background:var(--red)"><svg><use href="#i-sound"/></svg></span><span class="t">Sound</span><input id="swBeep" type="checkbox" class="sw" switch checked></label>
     <label class="row"><span class="tile" style="background:var(--gray)"><svg><use href="#i-hand"/></svg></span><span class="t">Haptics</span><input id="swHap" type="checkbox" class="sw" switch checked></label>
-    <label class="row"><span class="tile" style="background:var(--teal)"><svg><use href="#i-lens"/></svg></span><span class="t">Liquid Glass<small id="lgNote" hidden>Needs WebGPU: iOS 26 or newer</small></span><input id="swGlass" type="checkbox" class="sw" switch checked></label>
   </div>
 
   <div class="adm">
@@ -492,7 +505,7 @@ body:not(.admin) .adm{ display:none !important; }
   </div>
 
   <p class="foot" id="vInfo" style="text-align:center;margin-top:26px">—</p>
-  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 13</p>
+  <p class="foot" style="text-align:center;margin-top:4px;opacity:.7">Print Cam · version 14</p>
 </div></div>
 
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -501,7 +514,7 @@ body:not(.admin) .adm{ display:none !important; }
 const $ = id => document.getElementById(id);
 const PREFIX = "ain3d-v1-";
 const DAY = 864e5;
-const APP = 12;  // page build: a newer watching phone asks an older camera iPhone to reload itself
+const APP = 13;  // page build: a newer watching phone asks an older camera iPhone to reload itself
 const RES = { "4k":[3840,2160,25], "1080":[1920,1080,10], "720":[1280,720,5], "480":[640,480,2] }; // w,h,auto Mbps
 const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
   json(k,d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v }catch(e){ return d } } };
@@ -543,8 +556,25 @@ function haptic(kind){
   } catch(e){ hapBusy = false; }
 }
 if ("switch" in HTMLInputElement.prototype) document.documentElement.classList.add("nsw");   // real iOS switches in Settings
-document.querySelectorAll("input.sw").forEach(i => { const b = document.createElement("span"), v = document.createElement("span");
-  b.className = "swb"; v.className = "swv"; v.setAttribute("aria-hidden", "true"); i.before(b); b.append(i, v); });
+document.querySelectorAll("input.sw").forEach(i => { const b = document.createElement("span"), v = document.createElement("span"), k = document.createElement("i");
+  b.className = "swb"; v.className = "swv"; k.className = "swk"; v.setAttribute("aria-hidden", "true"); v.append(k); i.before(b); b.append(i, v); });
+/* a finger on a switch: the knob swells into glass; slid sideways it follows the finger, and where it is let go decides on or off */
+{ const TRAVEL = 22; let p = null, slid = null;
+  const end = cancel => { if (!p) return; const { b, i, k, moved } = p; p = null; b.classList.remove("prs", "drag");
+    const x = parseFloat(k.style.getPropertyValue("--x")), want = x > TRAVEL / 2;
+    if (!moved || cancel || isNaN(x)){ k.style.removeProperty("--x"); return; }
+    slid = { i, at:Date.now() };   // where the knob is let go decides; the click after a slide does not flip it again   // the knob stays where the finger left it until the value flips, so it springs only once
+    setTimeout(() => { if (i.checked !== want){ i.checked = want; i.dispatchEvent(new Event("change", { bubbles:true })); haptic("tick"); } k.style.removeProperty("--x"); }, 60); };
+  addEventListener("pointerdown", e => { slid = null; if (p) end(true); const b = e.target.closest && e.target.closest(".swb"), i = b && b.querySelector(".sw");
+    if (!i || i.disabled || (e.pointerType === "mouse" && e.button)) return;
+    p = { b, i, k:b.querySelector(".swk"), x:e.clientX, x0:i.checked ? TRAVEL : 0, id:e.pointerId, moved:false }; b.classList.add("prs"); }, true);
+  addEventListener("pointermove", e => { if (!p || e.pointerId !== p.id) return; const dx = e.clientX - p.x;
+    if (!p.moved && Math.abs(dx) < 10) return;   // iOS still counts up to ~10px as a tap
+    p.moved = true; p.b.classList.add("drag"); p.k.style.setProperty("--x", Math.max(0, Math.min(TRAVEL, p.x0 + dx)) + "px"); }, true);
+  addEventListener("pointerup", e => { if (p && e.pointerId === p.id) end(false); }, true);
+  addEventListener("pointercancel", e => { if (p && e.pointerId === p.id) end(true); }, true);
+  /* after a slide the switch is set by where the knob was let go: the click the slide leaves behind does not flip it again */
+  addEventListener("click", e => { if (slid && e.target === slid.i && Date.now() - slid.at < 700){ slid = null; e.preventDefault(); } }, true); }
 /* a press that turns into a drag or a scroll is not a tap: the click that follows it is dropped
    (a real toggle in Settings still slides) */
 { let sx = 0, sy = 0, moved = false, down = false, endAt = 0;
@@ -553,7 +583,7 @@ document.querySelectorAll("input.sw").forEach(i => { const b = document.createEl
   addEventListener("scroll", () => { if (down) moved = true; }, { capture:true, passive:true });
   addEventListener("touchend", e => { if (!e.touches.length){ down = false; endAt = Date.now(); } }, { capture:true, passive:true });
   addEventListener("touchcancel", () => { down = false; moved = true; endAt = Date.now(); }, { capture:true, passive:true });
-  addEventListener("click", e => { if (!moved || Date.now() - endAt > 800) return;
+  addEventListener("click", e => { if (hapBusy || !moved || Date.now() - endAt > 800) return;   // never eat the app's own haptic clicks
     const t = e.target; if (t.closest && t.closest("input:not(.hx),select,textarea")) return;
     moved = false; e.preventDefault(); e.stopImmediatePropagation(); }, true); }
 document.addEventListener("touchstart", () => {}, { passive:true });                          // lets iOS show the pressed state
@@ -602,7 +632,11 @@ async function camStart(){
   cam.code = cleanCode(store.get("camCode")); if (cam.code.length !== 4) cam.code = genCode(); store.set("camCode", cam.code);
   $("camCode").textContent = fmtCode(cam.code);
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return camFail("Camera blocked. Open this page over https in Safari.");
-  try { await camOpen(); } catch(e){ return camFail("Camera unavailable (" + (e.name || "error") + "). Allow camera access in Safari settings, then reload."); }
+  try { await camOpen(); } catch(e){ camFail("Camera unavailable (" + (e.name || "error") + "). Allow camera access, then come back to this page."); }
+}
+/* the rest starts the first time there is a picture to send (now, or after a retry) */
+function camBoot(){
+  if (cam.booted) return; cam.booted = true;
   camPeer(); camWake(); pruneEvents(); guestSync(); if (tg.token) tgLoop();
   setInterval(detTick, 2000); setInterval(torchSync, 3000); setInterval(() => { pruneEvents(); guestSync(); }, 30000);
 }
@@ -610,39 +644,75 @@ function camFail(text){ $("camMsg").textContent = text; $("camMsg").hidden = fal
 function detQuiet(ms){ det.quietUntil = Math.max(det.quietUntil, Date.now() + ms); det.ring = []; det.bigRun = 0; }
 
 async function camOpen(){
-  if (cam.opening) return; cam.opening = true;
+  if (cam.opening){ cam.again = true; return; }       // run once more when this one ends, so a new setting is not lost
+  cam.opening = true;
   try {
     const [w,h] = RES[cam.set.res] || RES["1080"];
     const mk = () => { const v = { width:{ideal:w}, height:{ideal:h}, frameRate:{ideal:cam.set.fps} };
       if (cam.set.dev) v.deviceId = {exact:cam.set.dev}; else v.facingMode = {ideal:"environment"}; return v; };
     const oldAudio = cam.stream ? cam.stream.getAudioTracks()[0] : null;
+    const needMic = !cam.stream || (oldAudio && oldAudio.readyState === "ended");   // iOS ended the mic too: ask again
     if (cam.stream) cam.stream.getVideoTracks().forEach(t => { t.onended = null; t.stop(); });
     let s;
     const get = async withAudio => navigator.mediaDevices.getUserMedia(withAudio
       ? { video:mk(), audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } } : { video:mk() });
-    try { s = await get(!cam.stream); }
+    try { s = await get(needMic); }
     catch(e){
-      if (cam.set.dev){ cam.set.dev = null; }       // lens vanished: fall back to default back camera
-      s = await get(false);                           // also covers "mic denied"
+      if (cam.set.dev && (e.name === "OverconstrainedError" || e.name === "NotFoundError")) cam.set.dev = null;   // lens really gone
+      try { s = await get(false); }                   // also covers "mic denied"
+      catch(e2){
+        /* the old picture is already stopped: keep trying, but never re-ask a permission that was refused */
+        if (e2.name !== "NotAllowedError" && e2.name !== "SecurityError"){
+          $("camMsg").textContent = "Camera interrupted. Retrying…"; $("camMsg").hidden = false;
+          clearTimeout(cam.retryT); cam.retryT = setTimeout(() => camOpen().catch(()=>{}), 5000); }
+        throw e2; }
     }
-    if (oldAudio && !s.getAudioTracks().length) s.addTrack(oldAudio);
-    cam.stream = s; cam.torch = false; cam.zoomBase = null; detQuiet(8000);
+    if (oldAudio && oldAudio.readyState === "live" && !s.getAudioTracks().length) s.addTrack(oldAudio);
+    cam.stream = s; cam.torch = false; cam.torchRetry = 0; detQuiet(8000); if (!$("cam").hidden) camBoot();
     const vt = s.getVideoTracks()[0];
     try { vt.contentHint = "detail"; } catch(e){}
     s.getAudioTracks().forEach(t => t.enabled = cam.set.audio);
     vt.onended = () => setTimeout(() => { if (document.visibilityState === "visible") camOpen().catch(()=>{}); }, 1000);
+    vt.onunmute = () => detQuiet(4000);
     const st = vt.getSettings ? vt.getSettings() : {};
+    /* same lens as before (turned phone, new res/fps): put back the zoom the viewer chose */
+    if ((st.deviceId || null) !== cam.set.devActual){ cam.zoomBase = null; cam.zoomWant = null; }
+    const zc = vt.getCapabilities && vt.getCapabilities().zoom;
+    if (zc && cam.zoomWant) vt.applyConstraints({ advanced:[{ zoom:clamp(cam.zoomWant, zc.min, zc.max) }] }).catch(()=>{});
     cam.set.devActual = st.deviceId || null;
     $("camVideo").srcObject = s; $("camVideo").play().catch(()=>{});
-    $("camMsg").hidden = true;
+    $("camMsg").hidden = true; clearTimeout(cam.retryT);
+    if (cam.main.peer && cam.main.peer.open){ setDot($("camDot"), "ok"); $("camStat").textContent = "Ready"; }   // clear an earlier "Error"
+    const at = s.getAudioTracks()[0];
     cam.calls.forEach(call => { const pc = call.peerConnection; if (!pc) return;
-      pc.getSenders().forEach(sd => { if (sd.track && sd.track.kind === "video") sd.replaceTrack(vt).catch(()=>{}); }); });
+      pc.getSenders().forEach(sd => { if (!sd.track) return;
+        if (sd.track.kind === "video") sd.replaceTrack(vt).catch(()=>{});
+        else if (sd.track.kind === "audio" && at && sd.track !== at) sd.replaceTrack(at).catch(()=>{}); }); });
     store.set("camSet", JSON.stringify({ res:cam.set.res, fps:cam.set.fps, br:cam.set.br }));
     camTune(); setTimeout(() => { camState(); torchSync(); }, 400);
-  } finally { cam.opening = false; }
+  } finally { cam.opening = false;
+    if (cam.again){ cam.again = false; setTimeout(() => camOpen().catch(()=>{}), 0); } }
 }
-/* the phone was turned: iOS swaps the frame, so re-acquire to keep full landscape resolution */
-addEventListener("orientationchange", () => { if (!$("cam").hidden && cam.stream) setTimeout(() => camOpen().catch(()=>{}), 600); });
+/* the phone was turned: iOS swaps the frame, so re-acquire to keep full landscape resolution (once, after it settles) */
+addEventListener("orientationchange", () => { if ($("cam").hidden || !cam.stream) return;
+  clearTimeout(cam.rotT); cam.rotT = setTimeout(() => camOpen().catch(()=>{}), 700); });
+/* the preview always covers the whole screen. It is sized in pixels by hand: after the phone is turned and
+   turned back, iOS can keep drawing a playing camera picture at its old size (a small box in the middle). */
+function camFit(){
+  const v = $("camVideo"), box = $("cam"), W = box.clientWidth, H = box.clientHeight, vw_ = v.videoWidth, vh_ = v.videoHeight;
+  if (!W || !H || !vw_ || !vh_) return;
+  const k = Math.max(W / vw_, H / vh_), w = Math.ceil(vw_ * k), h = Math.ceil(vh_ * k), tall = vh_ > vw_;
+  Object.assign(v.style, { width:w + "px", height:h + "px", left:Math.floor((W - w) / 2) + "px", top:Math.floor((H - h) / 2) + "px" });
+  /* the frame turned: make iOS build the video's layer again so it picks up the new size */
+  if (cam.tall !== undefined && cam.tall !== tall){ v.style.display = "none"; void v.offsetWidth; v.style.display = ""; if (v.paused) v.play().catch(()=>{}); }
+  cam.tall = tall;
+}
+{ const v = $("camVideo"), later = () => { camFit(); setTimeout(camFit, 250); setTimeout(camFit, 700); };
+  v.addEventListener("loadedmetadata", camFit); v.addEventListener("resize", camFit); v.addEventListener("playing", camFit);
+  addEventListener("resize", later); addEventListener("orientationchange", later);
+  if (window.visualViewport) visualViewport.addEventListener("resize", later);
+  /* iOS can settle the page size after the timers above: follow the box itself too */
+  if (window.ResizeObserver) new ResizeObserver(() => camFit()).observe($("cam")); }
 
 function camTune(){
   const br = (cam.set.br || RES[cam.set.res][2]) * 1e6;
@@ -677,7 +747,7 @@ async function camState(to){
     zoom:cam.zoom, torch:cam.torchCap, torchOn:cam.torchWant, autoTorch:cam.autoTorch, hasAudio: cam.stream.getAudioTracks().length > 0,
     audioOn:cam.set.audio, res:cam.set.res, fpsSet:cam.set.fps, br:cam.set.br, det:{ on:det.on, idleMin:det.idleMin, sens:det.sens },
     app:APP, tg:tgPublic(), guests:cam.guests.map(g => ({ tok:g.tok, exp:g.exp })), now:Date.now() };
-  $("camRes").textContent = (st.height||"?") + "p · " + m.fps;
+  $("camRes").textContent = (Math.min(st.width || 0, st.height || 0) || "?") + "p · " + m.fps;   // short side, also when the frame is upright
   camTorchLabel(); camSend(m, to);
 }
 
@@ -686,10 +756,12 @@ function camPresent(){ const now = Date.now(); for (const c of cam.conns.values(
 async function torchSync(){
   if (!cam.stream || cam.opening || !cam.torchCap || cam.shot) return;
   const want = cam.torchWant && (!cam.autoTorch || camPresent());
-  if (want === cam.torch) return camTorchLabel();
+  if (want === cam.torch || Date.now() < (cam.torchRetry || 0)) return camTorchLabel();
   const vt = cam.stream.getVideoTracks()[0]; if (!vt) return;
   detQuiet(8000);
-  try { await vt.applyConstraints({ advanced:[{ torch:want }] }); cam.torch = want; } catch(e){}
+  /* iOS can refuse the light (phone too hot): wait a minute, or retrying would keep the watchdog quiet forever */
+  try { await vt.applyConstraints({ advanced:[{ torch:want }] }); cam.torch = want; cam.torchRetry = 0; }
+  catch(e){ cam.torchRetry = Date.now() + 60000; }
   camTorchLabel();
 }
 
@@ -698,12 +770,21 @@ const dc = document.createElement("canvas"); dc.width = 64; dc.height = 36;
 const dctx = dc.getContext("2d", { willReadFrequently:true });
 function detTick(){
   const v = $("camVideo"), now = Date.now();
-  if (!det.on || !v.videoWidth || now < det.quietUntil) { if (!det.on) { det.active = false; det.stopped = false; det.recent = []; det.lvl = 0; } return camAct(); }
+  /* a stopped, interrupted or frozen picture is no picture, not an idle printer */
+  const vt = cam.stream && cam.stream.getVideoTracks()[0];
+  if (det.on && !(vt && vt.readyState === "live" && !vt.muted && v.readyState >= 2)){
+    if (det.active) det.lastMotion = now;
+    det.ring = []; det.bigRun = 0;
+    return camAct(); }
+  if (v.paused) v.play().catch(()=>{});
+  if (!det.on || !v.videoWidth || now < det.quietUntil) { if (!det.on) { det.active = false; det.stopped = false; det.recent = []; det.lvl = 0; if (cam.wantReload) camReload(cam.wantReload); } return camAct(); }
   let g;
   try { dctx.drawImage(v, 0, 0, 64, 36); const d = dctx.getImageData(0, 0, 64, 36).data; g = new Uint8Array(2304);
     for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = (d[i] * 3 + d[i+1] * 6 + d[i+2]) / 10; } catch(e){ return; }
   const thr = [0, 34, 24, 16][det.sens] || 24, need = [0, .012, .006, .003][det.sens] || .006;
-  const frac = (a, b) => { let n = 0; for (let i = 0; i < 2304; i++) if (Math.abs(a[i] - b[i]) > thr) n++; return n / 2304; };
+  /* take out the overall brightness change first, so a room light or the printer's LED is not "motion" */
+  const mean = a => { let s = 0; for (let i = 0; i < 2304; i++) s += a[i]; return s / 2304; };
+  const frac = (a, b) => { const d = mean(a) - mean(b); let n = 0; for (let i = 0; i < 2304; i++) if (Math.abs(a[i] - b[i] - d) > thr) n++; return n / 2304; };
   const prev = det.ring[det.ring.length - 1], old = det.ring.length >= 5 ? det.ring[det.ring.length - 5] : null;
   det.ring.push(g); if (det.ring.length > 6) det.ring.shift();
   if (!prev) return;
@@ -713,13 +794,15 @@ function detTick(){
   const busy = det.recent.filter(Boolean).length >= 3;
   if (busy && !det.active){ det.active = true; det.activeSince = now; tg.last = now; if (det.stopped) addEvent("resumed"); det.stopped = false; }
   if (det.active && now - det.lastMotion > det.idleMin * 60000){
-    det.active = false; det.recent = [];
+    det.active = false; det.recent = []; if (cam.wantReload) camReload(cam.wantReload);   // a held page update
     if (det.lastMotion - det.activeSince >= det.minActive){ det.stopped = true; addEvent("stopped"); } }
   if (old){ det.bigRun = frac(g, old) > .5 ? det.bigRun + 1 : 0;
     if (det.bigRun >= 3 && now - det.lastBig > 120000){ det.lastBig = now; det.bigRun = 0; addEvent("big"); } }
   if (tg.every && det.active && now - tg.last > tg.every * 60000){ tg.last = now; tgPhoto("Printing · " + clock(now)); }
   camAct();
 }
+function camReload(app){ cam.wantReload = 0; store.set("reloadAt", Date.now()); store.set("autoCam", Date.now());
+  setTimeout(() => location.replace(location.pathname + "?v=" + app + "#cam"), 500); }
 function camAct(to){
   const m = { t:"act", on:det.on, active:det.active, stopped:det.stopped, lastMotion:det.lastMotion, since: det.active ? det.activeSince : 0, now:Date.now() };
   $("camAct").textContent = !det.on ? "Watch off" : det.active ? "Printing" : det.stopped ? "Stopped" : "Idle";
@@ -743,7 +826,9 @@ function addEvent(kind){
 /* one broker identity for the owner code, plus one per live guest link */
 function mkPeer(id, slot, status){
   const p = slot.peer = new Peer(id, { config:ICE });
-  const again = () => setTimeout(() => { if (slot.peer === p && !slot.dead && (p.destroyed || p.disconnected)){ try { p.destroy() } catch(e){} mkPeer(id, slot, status); } }, 4000);
+  /* never destroy a Peer only because the broker is away: that would cut every viewer's live picture */
+  const again = () => setTimeout(() => { if (slot.peer !== p || slot.dead) return; if (p.destroyed) return mkPeer(id, slot, status);
+    if (p.disconnected){ try { p.reconnect() } catch(e){} } }, 4000);
   status("wait", "Connecting");
   p.on("open", () => status("ok", "Ready"));
   p.on("disconnected", () => { status("wait", "Reconnecting");
@@ -773,7 +858,7 @@ function camConn(p, conn, g){
     if (conn._ok) camCmd(m, conn).catch(()=>{}); else camHello(m, conn); });
   const bye = () => { const c = cam.calls.get(conn); if (c) { try { c.close() } catch(e){} cam.calls.delete(conn); }
     conn._ok = false; conn._audio = false; camAudio();
-    if (cam.conns.get(conn.peer) === conn) cam.conns.delete(conn.peer); camCount(); torchSync(); if (!conn._guest) camDevs(); };
+    if (cam.conns.get(conn.peer) === conn) cam.conns.delete(conn.peer); camCount(); torchSync(); camDevs(); };
   conn.on("close", bye); conn.on("error", bye);
 }
 function camLetIn(conn){
@@ -798,6 +883,9 @@ function camHello(m, conn){
   let d = cam.devs.find(x => x.dev === dev);
   if (!d && !cam.devs.some(x => x.admin)){ d = { dev, pid:rnd(10), name:conn._name, admin:true, at:Date.now() }; cam.devs.push(d); }
   if (d){ d.name = conn._name; d.model = conn._model; devSave(); conn._pid = d.pid; conn._admin = !!d.admin;
+    /* the same phone back with a new id: drop its old link if that has gone quiet (a live one in another tab stays) */
+    cam.conns.forEach(c => { if (c !== conn && !c._guest && c._dev === dev && Date.now() - c._seen > 7000){ c._ok = false;
+      const oc = cam.calls.get(c); if (oc){ try { oc.close() } catch(e){} cam.calls.delete(c); } try { c.close() } catch(e){} } });
     camSend({ t:"role", role: d.admin ? "admin" : "watcher", pid:d.pid }, conn); return camLetIn(conn); }
   const waiting = [...cam.conns.values()].filter(c => !c._ok && c._dev && !c._guest);
   if (waiting.length > 5){ camSend({ t:"denied" }, conn); setTimeout(() => { try { conn.close() } catch(e){} }, 300); return; }
@@ -854,18 +942,19 @@ async function camCmd(m, conn){
     let reopen = false;
     if (RES[m.res] && m.res !== cam.set.res){ cam.set.res = m.res; reopen = true; }
     if ([5,15,30,60].includes(m.fps) && m.fps !== cam.set.fps){ cam.set.fps = m.fps; reopen = true; }
-    if (typeof m.dev === "string" && m.dev !== cam.set.devActual){ cam.set.dev = m.dev; reopen = true; }
+    if (typeof m.dev === "string" && m.dev !== cam.set.devActual){ cam.set.dev = m.dev; cam.zoomWant = null; reopen = true; }
     if (typeof m.br === "number") cam.set.br = Math.max(0, Math.min(60, m.br));
     store.set("camSet", JSON.stringify({ res:cam.set.res, fps:cam.set.fps, br:cam.set.br }));
     if (reopen) await camOpen(); else { camTune(); camState(); }
   } else if (m.t === "zoom" && vt && cam.zoom){
     const v = Math.max(cam.zoom.min, Math.min(cam.zoom.max, +m.v || 1));
+    cam.zoomWant = v;                                            // kept over a re-open (turned phone, new res/fps)
     detQuiet(5000); await vt.applyConstraints({ advanced:[{ zoom:v }] });
     clearTimeout(cam.zt); cam.zt = setTimeout(camState, 600);   // the other phones learn the new zoom
   } else if (m.t === "torch"){
-    cam.torchWant = !!m.on; store.set("torchWant", cam.torchWant ? "1" : "0"); await torchSync(); camState();
+    cam.torchWant = !!m.on; store.set("torchWant", cam.torchWant ? "1" : "0"); cam.torchRetry = 0; await torchSync(); camState();
   } else if (m.t === "auto"){
-    cam.autoTorch = !!m.on; store.set("autoTorch", cam.autoTorch ? "1" : "0"); await torchSync(); camState();
+    cam.autoTorch = !!m.on; store.set("autoTorch", cam.autoTorch ? "1" : "0"); cam.torchRetry = 0; await torchSync(); camState();
   } else if (m.t === "det"){
     if (typeof m.on === "boolean") det.on = m.on;
     if ([2,3,5,10].includes(m.idleMin)) det.idleMin = m.idleMin;
@@ -874,8 +963,8 @@ async function camCmd(m, conn){
   } else if (m.t === "reload"){
     /* the watching phone has a newer page: reload once (a fresh address skips the cache) and start the camera again by itself */
     if (conn._admin && +m.app > APP && Date.now() - (+store.get("reloadAt") || 0) > 600000){
-      store.set("reloadAt", Date.now()); store.set("autoCam", Date.now());
-      setTimeout(() => location.replace(location.pathname + "?v=" + (+m.app) + "#cam"), 500); }
+      if (det.active){ cam.wantReload = +m.app; camSend({ t:"reloadLater" }, conn); return; }   // not in the middle of a print
+      camReload(+m.app); }
   } else if (m.t === "clear"){
     cam.events = []; saveEvents();
   } else if (m.t === "delEv"){
@@ -884,9 +973,11 @@ async function camCmd(m, conn){
     conn._audio = !!m.on; camAudio(); camState();
   } else if (m.t === "snap"){
     const v = $("camVideo"); if (!v.videoWidth) return;
-    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+    const w = v.videoWidth, h = v.videoHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
     c.getContext("2d").drawImage(v, 0, 0);
-    c.toBlob(async b => { if (b && conn.open) conn.send({ t:"photo", buf: await b.arrayBuffer(), w:c.width, h:c.height }); }, "image/jpeg", 0.95);
+    /* size 0 frees the canvas memory at once: iOS has a hard limit and frees it only at GC */
+    c.toBlob(async b => { c.width = c.height = 0;
+      if (b && conn.open) conn.send({ t:"photo", buf: await b.arrayBuffer(), w, h }); }, "image/jpeg", 0.95);
   } else if (m.t === "guest"){
     const tok = cleanCode(m.tok); if (tok.length < 12 || tok.length > 32) return;
     const mins = clamp(Math.round(+m.mins || 0), 0, 1440);
@@ -924,7 +1015,7 @@ async function tgPhoto(caption){
     if (lit){ cam.shot = true; detQuiet(9000); await vt.applyConstraints({ advanced:[{ torch:true }] }); cam.torch = true; await wait(1400); }
     const k = Math.min(1, 1280 / v.videoWidth), c = document.createElement("canvas"); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", .85));
+    const blob = await new Promise(res => c.toBlob(res, "image/jpeg", .85)); c.width = c.height = 0;
     if (blob) await tgCall("sendPhoto", { chat_id:tg.chat, caption }, blob);
   } catch(e){} finally { if (lit){ cam.shot = false; torchSync(); } }
 }
@@ -973,7 +1064,10 @@ async function tgMsg(m){
 async function camWake(){
   if (!("wakeLock" in navigator)) { $("camWake").hidden = false; return; }
   try { cam.wake = await navigator.wakeLock.request("screen"); $("camWake").hidden = true;
-    cam.wake.addEventListener("release", () => { if (document.visibilityState === "visible") $("camWake").hidden = false; }); }
+    /* iOS can drop the lock while the page stays visible (Low Power Mode): ask again, or Auto-Lock sleeps the camera */
+    cam.wake.addEventListener("release", () => {
+      if (document.visibilityState !== "visible" || $("cam").hidden) return;
+      $("camWake").hidden = false; clearTimeout(cam.wakeT); cam.wakeT = setTimeout(camWake, 3000); }); }
   catch(e){ $("camWake").hidden = false; }
 }
 document.addEventListener("visibilitychange", () => {
@@ -984,6 +1078,7 @@ document.addEventListener("visibilitychange", () => {
     camWake();
     const vt = cam.stream && cam.stream.getVideoTracks()[0];
     if (!vt || vt.readyState !== "live") camOpen().catch(()=>{});
+    $("camVideo").play().catch(()=>{});                          // Safari can leave the preview paused after the app comes back
     const p = cam.main.peer; if (p && p.disconnected && !p.destroyed) { try { p.reconnect() } catch(e){} }
   }
 });
@@ -1001,6 +1096,7 @@ armed($("newCode"), () => { cam.code = genCode(); store.set("camCode", cam.code)
   cam.conns.forEach(c => { if (!c._guest) try { c.close() } catch(e){} }); camPeer(); });
 $("dimBtn").onclick = () => { $("dim").hidden = false; };
 { let last = 0; $("dim").addEventListener("pointerup", () => { const n = Date.now(); if (n - last < 450){ $("dim").hidden = true; haptic("ok"); } last = n; }); }
+$("dim").addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive:false });   // no click after the wake tap: it would land on the camera control under the finger
 $("camBack").onclick = () => { store.set("mode",""); location.hash = ""; location.reload(); };
 $("rotHint").onclick = () => $("rotHint").classList.add("gone");
 
@@ -1049,7 +1145,7 @@ function setRole(r){ vw.role = r; const b = document.body.classList; b.toggle("a
 
 function viewStart(code, guest){
   vw.code = code; vw.guest = !!guest; document.body.classList.toggle("guest", vw.guest); setRole(""); $("devIn").value = myName();
-  if (!guest){ store.set("viewCode", code); store.set("mode","view"); saveCam(code); }
+  if (!guest){ store.set("viewCode", code); store.set("mode","view"); }   // the Home card is saved once the camera answers
   $("vTitle").textContent = guest ? "Guest" : camName(code); $("nameIn").value = guest ? "" : camName(code);
   show("view"); history.replaceState(null, "", location.pathname + (guest ? "?g=" : "?r=") + code + "#view");
   vw.rot = [0,90,180,270].includes(+store.get("turn")) ? +store.get("turn") : 0; $("rotV").textContent = vw.rot + "°"; $("swBeep").checked = store.get("beep") !== "0"; $("swHap").checked = store.get("hap") !== "0";
@@ -1060,20 +1156,21 @@ function vStatus(kind, word){
   if (!vw.rec) $("vLive").textContent = kind === "live" ? "Live" : kind === "bad" ? "Offline" : "Sync";
   $("vMsg").hidden = kind === "live"; $("vMsgT").textContent = word || "";
   if (kind !== "live") vw.link = "";
+  if (kind === "bad" && vw.rec && vw.rec.state === "recording") vw.rec.stop();   // keep what was recorded
   renderAct();
 }
 function vRestart(delay){
   clearTimeout(vw.timer); if (vw.over) return;
-  vw.timer = setTimeout(() => { if (vw.peer) { try { vw.peer.destroy() } catch(e){} } vw.peer = vw.conn = vw.call = null; vPeer(); }, delay);
+  vw.timer = setTimeout(() => { if (vw.peer) { try { vw.peer.destroy() } catch(e){} } vw.peer = vw.conn = vw.call = vw.stream = null; vPeer(); }, delay);
 }
-function vEnd(word){ vw.over = true; clearTimeout(vw.timer); trkStop(); if (vw.peer) { try { vw.peer.destroy() } catch(e){} } vw.peer = vw.conn = vw.call = null; $("vVideo").srcObject = null; vStatus("bad", word); }
+function vEnd(word){ vw.over = true; clearTimeout(vw.timer); trkStop(); if (vw.peer) { try { vw.peer.destroy() } catch(e){} } vw.peer = vw.conn = vw.call = vw.stream = null; $("vVideo").srcObject = null; vStatus("bad", word); }
 function vPeer(){
-  vStatus("wait", "Connecting…");
+  if (!vw.fails) vStatus("wait", "Connecting…");   // while retrying a code nobody answers, keep that message up
   const p = vw.peer = new Peer({ config:ICE });
   p.on("open", () => {
     if (vw.conn && vw.conn.open) return;   // only the broker came back; the picture never left
     const c = vw.conn = p.connect(PREFIX + (vw.guest ? "g-" : "") + vw.code, { reliable:true });
-    c.on("open", () => { vStatus("wait", "Opening the picture…");
+    c.on("open", () => { vw.fails = 0; vStatus("wait", "Opening the picture…");
       Promise.race([modelReady, wait(800)]).then(() => {
         if (!vw.guest) vSend({ t:"hello", dev:ME, name:myName(), model:MODEL, app:APP });
         vSend({ t:"hi", here: document.visibilityState === "visible" }); if (vw.audio) vSend({ t:"audio", on:true }); }); });
@@ -1082,17 +1179,20 @@ function vPeer(){
     c.on("close", lost); c.on("error", lost);
   });
   /* never sit on "Connecting" for ever: no picture after 25 s (and not waiting at the door) => start over */
-  setTimeout(() => { if (vw.peer === p && !vw.over && vw.kind !== "live" && vw.role !== "wait") vRestart(0); }, 25000);
+  setTimeout(() => { if (vw.peer === p && !vw.over && vw.kind !== "live" && vw.role !== "wait" && !vw.fails) vRestart(0); }, 25000);
   p.on("call", call => {
     vw.call = call; call.answer();
-    call.on("stream", s => { vw.stream = s; const v = $("vVideo"); v.srcObject = s; v.play().catch(()=>{}); vw.stall = 0; vStatus("live"); haptic("ok"); });
+    call.on("stream", s => { const v = $("vVideo"), fresh = vw.stream !== s || vw.kind !== "live";   // PeerJS fires this once per track (audio + video)
+      vw.stream = s; if (v.srcObject !== s) v.srcObject = s; v.play().catch(()=>{}); vw.stall = 0; vw.fails = 0; if (fresh){ vStatus("live"); haptic("ok"); } });
     call.on("close", () => setTimeout(() => { if (vw.peer === p && vw.call === call && !vw.over) vRestart(0); }, 3000));   // picture gone, line still up
   });
   p.on("disconnected", () => { setTimeout(() => { if (vw.peer === p && !p.destroyed) { try { p.reconnect() } catch(e){} } }, 2000); });
   p.on("error", e => { if (vw.peer !== p) return;
     if (e.type !== "peer-unavailable" && vw.conn && vw.conn.open) return;   // stream is fine, only the broker blinked
-    vStatus("bad", e.type !== "peer-unavailable" ? "Retrying…" : vw.guest ? "This link has ended, or the camera is asleep" : "The camera iPhone is asleep");
-    vRestart(vw.guest ? 8000 : 4000); });
+    if (e.type === "peer-unavailable") vw.fails = (vw.fails || 0) + 1;
+    if (vw.guest && vw.fails > 10) return vEnd("This link has ended, or the camera is asleep");   // stop knocking on a dead link
+    vStatus("bad", e.type !== "peer-unavailable" ? "Retrying…" : vw.guest ? "This link has ended, or the camera is asleep" : "No camera answers to " + fmtCode(vw.code) + ". Check the code, or wake the camera iPhone.");
+    vRestart(Math.min(30000, (vw.guest ? 8000 : 4000) * 1.5 ** Math.max(0, (vw.fails || 1) - 1))); });   // back off; coming back to the app retries at once
 }
 function vSend(m){ if (vw.conn && vw.conn.open) { try { vw.conn.send(m); return true } catch(e){} } return false; }
 setInterval(() => { if ($("view").hidden) return;
@@ -1133,8 +1233,9 @@ function vData(m){
   } else if (m.t === "act"){ vw.act = m; vw.actAt = Date.now(); renderAct(); }
   else if (m.t === "guest"){ vw.gexp = Date.now() + (m.exp - m.now); $("vTitle").textContent = "Guest · " + ago(m.exp - m.now); }
   else if (m.t === "bye"){ vEnd("This link has ended"); }
-  else if (m.t === "role"){ setRole(m.role); vw.pid = m.pid; renderAct(); }
-  else if (m.t === "wait"){ setRole("wait"); vStatus("wait", "Waiting for the admin to let you in"); const c = vw.conn;
+  else if (m.t === "reloadLater"){ if (vw.stream && vw.kind === "wait") vStatus("live"); }   // the camera updates when the print ends
+  else if (m.t === "role"){ setRole(m.role); vw.pid = m.pid; if (!vw.guest) saveCam(vw.code); renderAct(); }
+  else if (m.t === "wait"){ setRole("wait"); if (!vw.guest) saveCam(vw.code); vStatus("wait", "Waiting for the admin to let you in"); const c = vw.conn;
     setTimeout(() => { if (vw.conn === c && vw.role === "wait" && !vw.over) vStatus("wait", "Still waiting for the admin. Was this phone the admin before? Press New Code on the camera iPhone to start over."); }, 45000); }
   else if (m.t === "denied"){ setRole("wait"); vEnd("The admin didn't let this device in"); }
   else if (m.t === "kicked"){ setRole("wait"); vEnd("The admin removed this device"); }
@@ -1193,13 +1294,22 @@ const stamp = () => new Date().toISOString().replace(/[:T]/g,"-").slice(0,19);
 function frameURL(w){ const v = $("vVideo"); if (!v.videoWidth) return ""; try { const c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * v.videoHeight / v.videoWidth);
   c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", .75); } catch(e){ return ""; } }
 function addShot(blob, name, kind, label, poster){
-  const d = document.createElement("div"); d.className = "frame"; let url = "";
+  const d = document.createElement("div"); d.className = "frame"; let url = "", cur = null;
   const el = document.createElement(kind === "img" ? "img" : "video"); if (kind !== "img"){ el.muted = true; el.playsInline = true; el.preload = "metadata"; if (poster) el.poster = poster; }
   const lb = document.createElement("span"); lb.className = "lbl mat"; lb.textContent = label || "";
   const a = document.createElement("a"); a.className = "fx l mat"; a.download = name; a.setAttribute("aria-label", "Save " + name); a.innerHTML = icon("down");
   const del = document.createElement("button"); del.className = "fx r mat"; del.setAttribute("aria-label", "Delete. Tap twice."); del.innerHTML = icon("x");
-  const fill = (bl, lab) => { const old = url; url = URL.createObjectURL(bl); el.src = url; a.href = url; if (kind === "img") el.alt = "Capture"; if (lab) lb.textContent = lab; if (old) setTimeout(() => URL.revokeObjectURL(old), 1000); };
+  const fill = (bl, lab) => { cur = bl; const old = url; url = URL.createObjectURL(bl); el.src = url; a.href = url; if (kind === "img") el.alt = "Capture"; if (lab) lb.textContent = lab; if (old) setTimeout(() => URL.revokeObjectURL(old), 1000); };
   if (blob) fill(blob);
+  /* tap a capture: a photo opens big, a clip plays with sound (full screen on iPhone) */
+  d.onclick = e => { if (e.target.closest(".fx") || !url || (kind !== "img" && el.controls)) return;   // playing: its own controls work
+    if (kind === "img"){ $("modalImg").src = url; $("modalT").textContent = lb.textContent; $("modal").classList.remove("out"); $("modal").hidden = false; }
+    else { el.muted = false; el.controls = true; el.play().catch(()=>{}); if (el.webkitEnterFullscreen) try { el.webkitEnterFullscreen(); } catch(_){} } };
+  if (kind !== "img") el.addEventListener("webkitendfullscreen", () => { el.pause(); el.muted = true; el.controls = false; });
+  /* save: the share sheet offers Save Image / Save Video (to Photos); a plain download goes to Files */
+  a.onclick = e => { if (!cur){ e.preventDefault(); return; }
+    const f = new File([cur], name, { type: cur.type || (kind === "img" ? "image/jpeg" : "video/mp4") });
+    if (navigator.canShare && navigator.canShare({ files:[f] })){ e.preventDefault(); navigator.share({ files:[f] }).catch(()=>{}); } };
   armed(del, () => { d.remove(); if (url) URL.revokeObjectURL(url); $("galBox").hidden = !$("gallery").children.length; });
   d.append(el, lb, a, del); $("gallery").prepend(d); $("galBox").hidden = false;
   return { d, fill };
@@ -1212,6 +1322,8 @@ function vLayout(){
   let dw = r.width, dh = dw / a; if (dh > r.height){ dh = r.height; dw = dh * a; }
   const elW = r90 ? dh : dw, elH = r90 ? dw : dh; vw.elW = elW; vw.elH = elH;
   v.style.width = elW + "px"; v.style.height = elH + "px";
+  if (vw.lastW && v.srcObject && Math.abs(vw.lastW - elW) > 40 && !v.webkitDisplayingFullscreen && !document.fullscreenElement){ v.style.display = "none"; void v.offsetWidth; v.style.display = ""; if (v.paused) v.play().catch(()=>{}); }   // iOS can keep the old size after a turn
+  vw.lastW = elW;
   const mx = Math.max(0, (dw * vw.dz - r.width) / 2), my = Math.max(0, (dh * vw.dz - r.height) / 2);
   vw.px = clamp(vw.px, -mx, mx); vw.py = clamp(vw.py, -my, my);
   v.style.transform = "translate(calc(-50% + " + vw.px + "px), calc(-50% + " + vw.py + "px)) rotate(" + vw.rot + "deg) scale(" + vw.dz + ")";
@@ -1223,6 +1335,10 @@ function toStage(tx, ty){ const ex = ((tx + .5) / TW - .5) * vw.elW, ey = ((ty +
   return [(ex * c - ey * s) * vw.dz, (ex * s + ey * c) * vw.dz]; }
 $("vVideo").addEventListener("loadedmetadata", vLayout); $("vVideo").addEventListener("resize", vLayout);
 addEventListener("resize", vLayout);
+/* iOS can fire 'resize' before a turn has settled: re-fit when the stage really changes size, and again a bit later */
+if (window.ResizeObserver) new ResizeObserver(() => vLayout()).observe($("stage"));
+{ const later = () => { vLayout(); setTimeout(vLayout, 250); setTimeout(vLayout, 700); };
+  addEventListener("orientationchange", later); if (window.visualViewport) visualViewport.addEventListener("resize", later); }
 
 /* zoom: the Zoom button steps through presets; pinch and double tap work on the picture */
 let zStep = 2, zSent = 0, zTrail = null, zTouch = 0;
@@ -1260,16 +1376,17 @@ const zsEnd = () => { zDrag = null; $("zs").classList.remove("drag"); closeEl($(
 $("bZoom").onclick = () => { if (zLong){ zLong = false; return; }
   const steps = zPresets(), next = steps.find(s => s > zm.v + .05 * zm.base) || steps[0];   // 1× → 2× → 3× … then back to the widest
   if (!trk.on && next <= zm.base + .01) vw.px = vw.py = 0; setZoom(next); };
-{ const st = $("stage"), pts = new Map(); let pinch = null, drag = null, downAt = 0, moved = 0, lastTap = 0;
+{ const st = $("stage"), pts = new Map(); let pinch = null, drag = null, downAt = 0, moved = 0, lastTap = 0, multi = false;
   const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   st.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; pts.set(e.pointerId, { x:e.clientX, y:e.clientY }); try { st.setPointerCapture(e.pointerId) } catch(_){}
+    multi = pts.size > 1;   // a second finger: this touch is no longer a tap
     if (pts.size === 2){ pinch = { d:dist(), z:zm.v }; drag = null; }
     else { downAt = Date.now(); moved = 0; drag = vw.dz > 1 && !trk.on ? { x:e.clientX, y:e.clientY, px:vw.px, py:vw.py } : null; } });
   st.addEventListener("pointermove", e => { if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId); moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y); p.x = e.clientX; p.y = e.clientY;
     if (pinch && pts.size === 2) setZoom(pinch.z * dist() / pinch.d);
     else if (drag){ vw.px = drag.px + e.clientX - drag.x; vw.py = drag.py + e.clientY - drag.y; vLayout(); } });
   const end = e => { if (!pts.delete(e.pointerId)) return; if (pts.size < 2) pinch = null; drag = null;
-    if (e.type === "pointerup" && Date.now() - downAt < 300 && moved < 12){ const n = Date.now();
+    if (e.type === "pointerup" && !multi && Date.now() - downAt < 300 && moved < 12){ const n = Date.now();
       if (trk.pick){ trkPick(e.clientX, e.clientY); lastTap = 0; }
       else if (n - lastTap < 320){ setZoom(Math.abs(zm.v - zm.base) > .05 ? zm.base : Math.min(zm.max, zm.base * 2)); if (!trk.on){ vw.px = vw.py = 0; vLayout(); } lastTap = 0; } else lastTap = n; } };
   st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end); }
@@ -1314,7 +1431,8 @@ function trkTick(){
 function trkAim(){ const [x, y] = toStage(trk.sx, trk.sy); vw.px = -x; vw.py = -y; vLayout(); }
 function trkStop(){ const was = trk.on; trk.on = trk.pick = false; clearInterval(trk.timer); $("trkHint").hidden = true; $("bTrack").classList.remove("on", "pulse"); $("stage").classList.remove("tracking");
   if (was){ vw.px = vw.py = 0; if (zm.hw){ vw.dz = 1; vLayout(); } else setZoom(1); } else vLayout(); }
-$("bTrack").onclick = () => { if (trk.on || trk.pick) return trkStop(); if (vw.kind !== "live") return;
+$("bTrack").onclick = () => { if (trk.on || trk.pick) return trkStop();
+  if (vw.kind !== "live"){ const b = $("bTrack"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); return; }
   trk.pick = true; $("trkHint").hidden = false; $("bTrack").classList.add("on", "pulse"); };
 
 /* controls */
@@ -1336,32 +1454,51 @@ $("bSnap").onclick = () => { flash($("bSnap")); if (!vSend({ t:"snap" })) return
   if (!v.videoWidth) return;
   try { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
     const t = addShot(null, "printcam-" + stamp() + ".jpg", "img", c.height + "p"); t.at = now; vw.pend.push(t);
-    c.toBlob(b => { if (b && !t.full) t.fill(b); }, "image/jpeg", .9); } catch(e){} };
+    c.toBlob(b => { c.width = c.height = 0; if (b && !t.full) t.fill(b); }, "image/jpeg", .9); } catch(e){} };
 $("bRot").onclick = () => { vw.rot = (vw.rot + 90) % 360; store.set("turn", vw.rot); $("rotV").textContent = vw.rot + "°"; if (!trk.on) vw.px = vw.py = 0; vLayout(); };
 $("bFull").onclick = () => { const st = $("stage"), v = $("vVideo");
   if (document.fullscreenElement) document.exitFullscreen();
   else if (st.requestFullscreen) st.requestFullscreen().catch(()=>{});
   else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
 document.addEventListener("fullscreenchange", () => setTimeout(vLayout, 100));
+/* a live picture left paused (iPhone's own player, coming back to the app) plays again; iOS may refuse sound without a tap, so fall back to muted */
+{ const vv = $("vVideo");
+  const resume = () => { if (vw.kind !== "live" || !vv.srcObject || !vv.paused || document.hidden) return;
+    vv.play().catch(() => { if (!vv.muted){ vv.muted = true; vw.audio = false; vSend({ t:"audio", on:false }); $("audioIcon").setAttribute("href", "#i-mute"); vv.play().catch(()=>{}); } }); };
+  vv.addEventListener("pause", () => setTimeout(resume, 300));
+  vv.addEventListener("webkitendfullscreen", resume);
+  document.addEventListener("visibilitychange", () => setTimeout(resume, 300)); }
 setInterval(() => { if (!vw.rec) return; const s = Math.floor((Date.now() - vw.recAt) / 1000); $("vLive").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500);
 $("bRec").onclick = () => {
   if (vw.rec){ vw.rec.stop(); return; }
-  if (!vw.stream || !window.MediaRecorder) return;
+  if (vw.kind !== "live" || !vw.stream || !window.MediaRecorder) return;
   const type = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find(t => MediaRecorder.isTypeSupported(t)) || "";
-  try { vw.rec = new MediaRecorder(vw.stream, type ? { mimeType:type, videoBitsPerSecond:12e6 } : undefined); } catch(e){ return; }
+  try { vw.rec = new MediaRecorder(vw.stream, type ? { mimeType:type, videoBitsPerSecond:6e6 } : undefined); } catch(e){ return; }
   vw.chunks = []; vw.recAt = Date.now(); vw.recPoster = frameURL(480);
   vw.rec.ondataavailable = e => { if (e.data && e.data.size) vw.chunks.push(e.data); };
-  vw.rec.onstop = () => { const mt = vw.rec.mimeType || type || "video/mp4"; const blob = new Blob(vw.chunks, { type:mt });
+  vw.rec.onstop = () => { clearTimeout(vw.recCap); const mt = vw.rec.mimeType || type || "video/mp4"; const blob = new Blob(vw.chunks, { type:mt });
     if (blob.size) addShot(blob, "printcam-" + stamp() + (mt.includes("mp4") ? ".mp4" : ".webm"), "video", "Clip", vw.recPoster);
-    vw.rec = null; $("bRec").classList.remove("on"); $("recIcon").setAttribute("href", "#i-rec"); $("vLive").textContent = vw.kind === "live" ? "Live" : "Sync"; haptic("ok"); };
+    vw.rec = null; $("bRec").classList.remove("on"); $("recIcon").setAttribute("href", "#i-rec"); $("vLive").textContent = vw.kind === "live" ? "Live" : vw.kind === "bad" ? "Offline" : "Sync"; haptic("ok"); };
   try { vw.rec.start(1000); } catch(e){ vw.rec = null; return; }
+  clearTimeout(vw.recCap); vw.recCap = setTimeout(() => { if (vw.rec && vw.rec.state === "recording") vw.rec.stop(); }, 15 * 60000);   // the clip lives in memory: stop and save it before iOS runs out
   $("bRec").classList.add("on"); $("recIcon").setAttribute("href", "#i-stop"); $("vLive").textContent = "0:00";
 };
 
 /* settings sheet */
-$("openSet").onclick = () => { $("setScrim").classList.remove("out"); $("setScrim").hidden = false; };
+$("openSet").onclick = () => { const sh = $("setScrim").querySelector(".sheet"); sh.style.transform = sh.style.transition = ""; $("setScrim").classList.remove("out"); $("setScrim").hidden = false; };
 $("setDone").onclick = () => closeEl($("setScrim"));
 $("setScrim").onclick = e => { if (e.target === $("setScrim")) closeEl($("setScrim")); };
+/* the grabber works like iOS: pull the header down past 90px and the sheet goes, less and it springs back */
+{ const sc = $("setScrim"), sh = sc.querySelector(".sheet"), hd = sh.querySelector(".shead"); let y0 = null, dy = 0;
+  hd.addEventListener("pointerdown", e => { if (e.target.closest("button") || (e.pointerType === "mouse" && e.button)) return;
+    y0 = e.clientY; dy = 0; sh.style.transition = "none"; try { hd.setPointerCapture(e.pointerId) } catch(_){} });
+  hd.addEventListener("pointermove", e => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = "translateY(" + dy + "px)"; });
+  const up = () => { if (y0 == null) return; y0 = null;
+    if (dy > 90){   // keep it moving down from where it was let go (a reset here would fight the sink animation)
+      sh.style.transition = "transform .28s cubic-bezier(.4,0,.6,1)"; sh.style.transform = "translateY(100%)"; closeEl(sc);
+      setTimeout(() => { if (sc.hidden) sh.style.transition = sh.style.transform = ""; }, 340); }
+    else { sh.style.transition = "transform .3s var(--ease)"; sh.style.transform = ""; } };
+  hd.addEventListener("pointerup", up); hd.addEventListener("pointercancel", up); }
 $("swAuto").onchange = e => vSend({ t:"auto", on:e.target.checked });
 $("swDet").onchange = e => vSend({ t:"det", on:e.target.checked });
 $("swBeep").onchange = e => store.set("beep", e.target.checked ? "1" : "0");
@@ -1372,23 +1509,25 @@ $("viewBack").onclick = () => { saveThumb(); store.set("mode",""); location.href
 
 /* admin: devices list, people waiting to come in, and how many are watching */
 function renderDevs(m){
-  const box = $("devList"); box.textContent = ""; vw.waitSeen = vw.waitSeen || new Set();
+  vw.waitSeen = vw.waitSeen || new Set();
+  (m.wait || []).forEach(w => { if (!vw.waitSeen.has(w.pid)){ vw.waitSeen.add(w.pid); showAlert((w.model && w.model !== w.name ? w.name + " (" + w.model + ")" : w.name) + " wants to watch", "Tap to let it in, or not.", true); } });
+  $("watchN").textContent = (m.list || []).filter(d => d.on).length + (m.guests || 0);
+  const sig = JSON.stringify([m.list, m.wait, m.guests, vw.pid]); if (sig === vw.dSig) return; vw.dSig = sig;   // unchanged: keep the rows (no re-pop, an armed × stays armed)
+  const box = $("devList"); box.textContent = "";
   const row = (tileBg, ic, name, sub) => { const r = document.createElement("div"); r.className = "row";
     const ti = document.createElement("span"); ti.className = "tile"; ti.style.background = tileBg; ti.innerHTML = icon(ic);
     const t = document.createElement("span"); t.className = "t"; const b = document.createElement("b"); b.textContent = name; const sm = document.createElement("small"); sm.textContent = sub; t.append(b, sm);
     r.append(ti, t); box.appendChild(r); return r; };
   const btn = (cls, ic, label) => { const x = document.createElement("button"); x.className = "ib " + cls; x.setAttribute("aria-label", label); x.innerHTML = icon(ic); return x; };
-  const typ = d => d.model && d.model !== d.name ? d.model + " · " : "";
-  (m.wait || []).forEach(w => { const r = row("var(--tint)", "people", w.name, typ(w) + "Wants to watch");
+  const mdl = d => d.model && d.model !== d.name ? " · " + d.model : "";   // the model goes last: the ellipsis may cut it, not the state
+  (m.wait || []).forEach(w => { const r = row("var(--tint)", "people", w.name, "Wants to watch" + mdl(w));
     const ok = btn("ok", "check", "Let " + w.name + " in"); ok.onclick = () => { vSend({ t:"allow", pid:w.pid }); haptic("ok"); };
     const no = btn("no", "x", "Don't let " + w.name + " in"); no.onclick = () => vSend({ t:"deny", pid:w.pid });
-    r.append(ok, no);
-    if (!vw.waitSeen.has(w.pid)){ vw.waitSeen.add(w.pid); showAlert((w.model && w.model !== w.name ? w.name + " (" + w.model + ")" : w.name) + " wants to watch", "Tap to let it in, or not.", true); } });
+    r.append(ok, no); });
   (m.list || []).forEach(d => { const me = d.pid === vw.pid;
-    const r = row(d.admin ? "var(--tint)" : "var(--gray)", "phone", d.name + (me ? " (this one)" : ""), typ(d) + (d.admin ? "Admin · " : "") + (d.on ? "Watching now" : "Not watching"));
+    const r = row(d.admin ? "var(--tint)" : "var(--gray)", "phone", d.name + (me ? " (this one)" : ""), (d.admin ? "Admin · " : "") + (d.on ? "Watching now" : "Not watching") + mdl(d));
     if (!d.admin){ const x = btn("no", "x", "Remove " + d.name + ". Tap twice."); armed(x, () => vSend({ t:"kick", pid:d.pid })); r.appendChild(x); } });
   if (m.guests) row("var(--green)", "link", "Guests", m.guests + " watching with a guest link");
-  $("watchN").textContent = (m.list || []).filter(d => d.on).length + (m.guests || 0);
 }
 $("devIn").onchange = e => { const n = e.target.value.replace(/\s+/g, " ").trim().slice(0, 24); if (!n) return; store.set("devName", n); vSend({ t:"name", name:n }); };
 
@@ -1413,6 +1552,7 @@ $("gMake").onclick = () => {
   share(guestUrl(tok), $("gMake"));
 };
 function renderGuests(list, now){
+  const sig = JSON.stringify(list || []); if (sig === vw.gSig) return; vw.gSig = sig;   // state messages come often; rebuild only when the links change
   const box = $("gList"); box.textContent = "";
   (Array.isArray(list) ? list : []).forEach(g => { const row = document.createElement("div"); row.className = "row";
     const ti = document.createElement("span"); ti.className = "tile"; ti.style.background = "var(--fill)"; ti.style.color = "var(--sec)"; ti.innerHTML = icon("link");
@@ -1446,25 +1586,25 @@ setInterval(async () => {
    its glass (the live picture placed exactly like the video, page colours, card pictures, switch tracks)
    and bends it through every glass shape. The canvas is clipped to those shapes, so the real page and
    the full-sharpness video show everywhere else; icons and text stay normal page elements on top.
-   No WebGPU, an error, or the switch off: the canvases go away and the old look stays. */
+   No WebGPU or an error: the canvases go away and the frosted look stays. */
 const LG = { dev:null, ad:null, lib:null, fmt:null, pipes:{}, samp:null, busy:false, dead:false, lost:0, raf:0, surf:[], imgs:new Map() };
 const lgDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 const LG_NOSHADOW = { r:0, g:0, b:0, a:0 };   // the shadow is the control's own CSS shadow
-/* glass looks: on the picture (white icons), page panels (follow light / dark), orange, switch knobs */
+/* glass looks: on the picture (white icons), page panels (follow light / dark), orange, a pressed switch knob (clear lens) */
 const LG_KIND = {
   pic:   { z:0, cls:"lg lgd", look:{ blur:3, bezelWidth:12, thickness:44, ior:1.5, dispersion:.08, spacing:2, tint:{ r:0, g:0, b:0, a:.16 }, specularOpacity:.55, shadowColor:LG_NOSHADOW } },
   panel: { z:0, cls:"lg", tints:[{ r:1, g:1, b:1, a:.62 }, { r:.11, g:.11, b:.12, a:.55 }],
            look:{ blur:8, bezelWidth:16, thickness:36, ior:1.5, dispersion:.05, spacing:2, specularOpacity:.5, shadowColor:LG_NOSHADOW } },
   tint:  { z:1, cls:"lg", look:{ blur:2, bezelWidth:10, thickness:30, ior:1.5, dispersion:.05, spacing:2, tint:{ r:1, g:.58, b:0, a:.78 }, specularOpacity:.6, shadowColor:LG_NOSHADOW } },
-  knob:  { z:1, cls:"lgk", pad:8, look:{ blur:1, bezelWidth:8, thickness:26, ior:1.5, dispersion:.04, spacing:2, tint:{ r:1, g:1, b:1, a:.55 }, specularOpacity:.7,
-           shadowColor:{ r:0, g:0, b:0, a:.22 }, shadowOffsetY:3, shadowBlur:8 } } };
+  knob:  { z:1, cls:"lgk", look:{ blur:.5, bezelWidth:12, thickness:34, ior:1.5, dispersion:.03, spacing:2, tint:{ r:1, g:1, b:1, a:.2 }, specularOpacity:1, shadowColor:LG_NOSHADOW } } };
 /* where glass goes. box: the canvas fills `host` (over its video); fixed: the canvas covers the screen, inside `host` */
 const LG_SURF = [
   { page:"view", host:"stage", video:"vVideo", bg:"#1c1c1e", items:c => lgEls(c, "#stage .mat, #viewBack, #view .head, #view .ctrl i", "pic") },
-  { page:"view", host:"view", fixed:true, video:"vVideo", clip:"stage", paint:lgPaintView,
-    items:c => lgEls(c, "#zs:not(.out)", "panel").concat(lgEls(c, "#zs:not(.out) .zthumb", "tint")) },
-  { page:"cam", host:"cam", video:"camVideo", bg:"#000", items:c => lgEls(c, "#cam .mat", "pic") },
-  { page:"home", host:"home", fixed:true, paint:lgPaintHome, items:c => lgEls(c, "#savedList .camcard:not(:active) .fx", "pic") },
+  { page:"view", host:"view", fixed:true, video:"vVideo", clip:"stage", fade:"zs", paint:lgPaintView,
+    items:c => $("zs").classList.contains("out") ? [] : lgEls(c, "#zs", "panel").concat(lgEls(c, "#zs .zthumb", "tint")) },   // glass fades in with the slider; closing hands back to the CSS card at once
+  { page:"cam", host:"cam", video:"camVideo", bg:"#000", fps:8, items:c => lgEls(c, "#cam .mat", "pic") },   // fps: the camera phone refreshes the picture under its chips only 8x/s
+  { page:"home", host:"home", fixed:true, paint:lgPaintHome,
+    items:c => lgEls(c, "#savedList .camcard .fx", "pic").filter(it => getComputedStyle(it.el.closest(".camcard")).transform === "none") },   // a pressed or springing-back card is its own layer: its × would sit under the canvas
   { page:"set", host:"setScrim", fixed:true, paint:lgPaintSet, items:lgKnobs } ];
 const LG_CLIP = !!(window.CSS && CSS.supports && CSS.supports("clip-path", 'path("M0 0H1V1Z")'));
 /* the backdrop: page paint (or a flat colour), with the live picture on top inside its clip, placed like the video */
@@ -1490,15 +1630,13 @@ fn rrect(p: vec2f, lo: vec2f, hi: vec2f, r: f32) -> f32 {
   let a = clamp(0.5 - rrect(q.xy, u.clip.xy, u.clip.zw, u.k.x), 0.0, 1.0) * u.k.y * inPic;
   return vec4f(mix(base.rgb, c.rgb, a), 1.0);
 }`;
-const lgWanted = () => store.get("glass") !== "0";
 async function lgStart(){
-  if (LG.dev || LG.busy || LG.dead || !navigator.gpu || !lgWanted()) return;
+  if (LG.dev || LG.busy || LG.dead || !navigator.gpu) return;
   LG.busy = true;
   try {
     LG.lib = LG.lib || await import("./liquid-dom.js?v=1");
     const ad = await navigator.gpu.requestAdapter(); if (!ad) throw new Error("no WebGPU adapter");
     const dev = await ad.requestDevice(), U = GPUTextureUsage;
-    if (!lgWanted()){ dev.destroy(); return; }
     dev.addEventListener("uncapturederror", e => { if (LG.dev === dev) lgFail(e.error && e.error.message); });
     dev.lost.then(i => { if (LG.dev !== dev) return; console.warn("Liquid glass: GPU lost,", i.reason, i.message); lgOff(); if (++LG.lost < 3) setTimeout(lgStart, 2000); });
     LG.fmt = navigator.gpu.getPreferredCanvasFormat();
@@ -1519,13 +1657,16 @@ function lgOff(){
 }
 function lgFail(msg){ if (msg) console.warn("Liquid glass off:", msg); LG.dead = true; lgOff(); }
 function lgMark(s, items){ const now = new Map(items.map(it => [it.el, LG_KIND[it.kind].cls]));
-  for (const [el, cls] of s.marked) if (now.get(el) !== cls) el.classList.remove(...cls.split(" "));
+  for (const [el, cls] of s.marked) if (now.get(el) !== cls){
+    if (cls === "lgk"){   // glass hands back to the white knob: colour and shadow switch at once, the shrink/slide keeps animating
+      el.style.transitionProperty = "transform"; el.classList.remove("lgk"); void el.offsetWidth; el.style.transitionProperty = ""; }
+    else el.classList.remove(...cls.split(" ")); }
   for (const [el, cls] of now) el.classList.add(...cls.split(" "));
   s.marked = now; }
 function lgMake(cfg){
   const L = LG.lib, dev = LG.dev, c = document.createElement("canvas");
   c.className = cfg.fixed ? "lgc lgf" : "lgc"; c.setAttribute("aria-hidden", "true");
-  if (cfg.fixed) (cfg.page === "set" ? $(cfg.host).querySelector(".sheet") : $(cfg.host)).prepend(c); else $(cfg.video).after(c);
+  if (cfg.fixed) $(cfg.host).prepend(c); else $(cfg.video).after(c);
   const ctx = c.getContext("webgpu");
   ctx.configure({ device:dev, format:LG.fmt, alphaMode:"opaque", usage:LG.usage.canvas });
   const v = cfg.video ? $(cfg.video) : null, scene = new L.Scene();
@@ -1549,7 +1690,18 @@ function lgTick(now){
   if (!LG.dev) return;
   for (const cfg of LG_SURF){
     let s = LG.surf.find(x => x.cfg === cfg);
-    if (!lgOn(cfg)){ if (s && s.marked.size){ s.c.style.visibility = ""; lgMark(s, []); s.sig = ""; } continue; }
+    if (!lgOn(cfg)){
+      if (s){
+        if (s.marked.size){ s.c.style.visibility = ""; lgMark(s, []); s.sig = ""; }
+        s.off = s.off || now;
+        if (now - s.off > 5000){   // off for a while: give its GPU memory back (lgMake builds it again on its next use)
+          s.gen++; try { s.core.destroy(); } catch(e){}
+          for (const t of [s.bgt, s.pic, s.back, s.ubuf]) if (t) try { t.destroy(); } catch(e){}
+          try { s.ctx.unconfigure(); } catch(e){}
+          s.c.remove(); LG.surf.splice(LG.surf.indexOf(s), 1); }
+      }
+      continue; }
+    if (s) s.off = 0;
     try { if (!s){ s = lgMake(cfg); LG.surf.push(s); } lgDraw(s, now); }
     catch(e){ lgFail(e && e.message); return; }
   }
@@ -1557,28 +1709,33 @@ function lgTick(now){
 /* the glass items of a surface, in canvas pixels (CSS) */
 function lgEls(c, sel, kind){ const out = [], cr = c.r;
   for (const el of document.querySelectorAll(sel)){
-    if (kind === "pic" && el.closest(".on,.flash")) continue;   // orange stays orange
+    if (kind === "pic" && el.closest(".on,.flash,.arm,:disabled")) continue;   // orange, armed-red and dimmed controls keep their own look
     const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
     if (r.left < cr.left - 1 || r.top < cr.top - 1 || r.right > cr.right + 1 || r.bottom > cr.bottom + 1) continue;
     const cs = getComputedStyle(el); if (cs.visibility === "hidden") continue;
     out.push({ el, kind, x:r.left - cr.left, y:r.top - cr.top, w:r.width, h:r.height, r:Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2) }); }
   return out; }
-/* switch knobs: the drawn knob's place, also while it slides */
-function lgKnobs(c){ const out = [], cr = c.r;
-  for (const el of document.querySelectorAll("#setScrim .swv")){
-    const r = el.getBoundingClientRect(); if (r.width < 4 || r.top < cr.top || r.bottom > cr.bottom) continue;
-    const k = r.width / 51, a = getComputedStyle(el, "::after"), m = a.transform && a.transform !== "none" ? new DOMMatrix(a.transform) : null, d = 27 * k;
-    out.push({ el, kind:"knob", x:r.left - cr.left + 2 * k + (m ? m.e : 0), y:r.top - cr.top + 2 * k, w:d, h:d, r:d / 2 }); }
+/* switch knobs: glass only while a finger is on one (and while it shrinks back); at rest the knob is plain white */
+function lgKnobs(c){ const out = [], cr = c.r, hb = $("setScrim").querySelector(".shead").getBoundingClientRect().bottom;
+  for (const k of document.querySelectorAll("#setScrim .swk")){
+    const r = k.getBoundingClientRect();
+    if (!k.closest(".swb").classList.contains("prs") && r.width < k.offsetWidth * 1.04) continue;
+    if (r.width < 4 || r.top < Math.max(cr.top, hb) || r.bottom > cr.bottom) continue;   // never over the sheet's title bar
+    out.push({ el:k, kind:"knob", x:r.left - cr.left, y:r.top - cr.top, w:r.width, h:r.height, r:r.height / 2 }); }
   return out; }
 /* page paints: what lies under the glass, as simple shapes (CSS px, canvas-relative) */
 const lgBox = (el, cr) => { const r = el.getBoundingClientRect(); return { x:r.left - cr.left, y:r.top - cr.top, w:r.width, h:r.height }; };
 const lgCol = (el, prop) => getComputedStyle(el)[prop || "backgroundColor"];
 function lgPaintView(c){ const st = $("stage"), b = lgBox(st, c.r);
   return [{ t:"fill", c:lgCol(document.body) }, { ...b, t:"rr", r:parseFloat(getComputedStyle(st).borderTopLeftRadius) || 0, c:lgCol(st) }]; }
+let lgN = 0;
 function lgPaintHome(c){ const out = [{ t:"fill", c:lgCol(document.body) }];
-  for (const card of document.querySelectorAll("#savedList .camcard")){ const b = lgBox(card, c.r), m = /url\("?([^")]+)"?\)/.exec(card.style.backgroundImage || "");
+  for (const card of document.querySelectorAll("#savedList .camcard")){ const b = lgBox(card, c.r);
     if (b.y + b.h < 0 || b.y > c.r.height) continue;
-    out.push({ ...b, t:"rr", r:parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0, c:lgCol(card), img:m ? m[1] : "" }); }
+    /* read the thumb's data URL once per card (renderSaved makes new cards when a thumb changes); the signature uses the card's number, not the URL */
+    const src = card._lgSrc ??= ((/url\("?([^")]+)"?\)/.exec(card.style.backgroundImage || "") || [])[1] || "");
+    card._lgK ??= ++lgN;
+    out.push({ ...b, t:"rr", r:parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0, c:lgCol(card), img:src, k:card._lgK }); }
   return out; }
 function lgPaintSet(c){ const sh = $("setScrim").querySelector(".sheet"), out = [{ t:"fill", c:lgCol(document.body) }, { t:"fill", c:lgCol(sh) }];
   for (const l of sh.querySelectorAll(".list")){ const b = lgBox(l, c.r); if (b.y + b.h < 0 || b.y > c.r.height || !b.h) continue; out.push({ ...b, t:"rr", r:parseFloat(getComputedStyle(l).borderTopLeftRadius) || 0, c:lgCol(l) }); }
@@ -1619,11 +1776,13 @@ function lgDraw(s, now){
     m = [I.a / dpr / cw, I.c / dpr / cw, (I.e - cx) / cw, I.b / dpr / ch, I.d / dpr / ch, (I.f - cy) / ch];
     if (cfg.clip){ const b = lgBox($(cfg.clip), r); clip = [b.x * dpr, b.y * dpr, (b.x + b.w) * dpr, (b.y + b.h) * dpr, (parseFloat(getComputedStyle($(cfg.clip)).borderTopLeftRadius) || 0) * dpr]; }
   }
-  const paint = cfg.paint ? cfg.paint(ctx) : null, psig = paint ? pw + "x" + ph + JSON.stringify(paint) : "";
+  const paint = cfg.paint ? cfg.paint(ctx) : null, psig = paint ? pw + "x" + ph + JSON.stringify(paint, (k, v) => k === "img" ? undefined : v) : "";
   /* frame callbacks quiet for a second while the video runs: re-arm them and draw once */
   if (s.rvfc && !s.fresh && v.currentTime !== s.t && now - s.seen > 1000){ s.seen = now; s.fresh = true; s.arm(); }
-  const fresh = ready && (s.fresh || (!s.rvfc && v.currentTime !== s.t && now - s.at > 30)), dark = lgDark();
-  const sig = pw + "x" + ph + dark + "|" + m.map(n => n.toPrecision(6)).join() + "|" + clip.join() + "|" + items.map(i => [i.kind, i.x.toFixed(1), i.y.toFixed(1), i.w.toFixed(1), i.h.toFixed(1), i.r.toFixed(1)].join()).join(";") + "|" + psig;
+  const due = !cfg.fps || now - s.at >= 1000 / cfg.fps;   // not due yet: s.fresh stays set and the next due tick draws the new frame
+  const fresh = ready && due && (s.fresh || (!s.rvfc && v.currentTime !== s.t && now - s.at > 30)), dark = lgDark();
+  const fade = cfg.fade ? +getComputedStyle($(cfg.fade)).opacity : 1;   // the glass follows its element's fade
+  const sig = pw + "x" + ph + dark + "|" + m.map(n => n.toPrecision(6)).join() + "|" + clip.join() + "|" + items.map(i => [i.kind, i.x.toFixed(1), i.y.toFixed(1), i.w.toFixed(1), i.h.toFixed(1), i.r.toFixed(1)].join()).join(";") + "|" + psig + "|" + fade;
   if (sig === s.sig && !fresh && psig === s.psig) return;   // nothing moved and no new frame: keep the last picture
   s.sig = sig; s.fresh = false; s.t = v ? v.currentTime : 0; s.at = now;
 
@@ -1636,6 +1795,7 @@ function lgDraw(s, now){
     let g = s.glass.get(it.el); if (g && g._lgKind !== it.kind){ g.remove(); g = null; }
     if (!g){ g = new LG.lib.Glass({ width:it.w, height:it.h, cornerRadius:it.r, cornerSmoothing:0 }); g._lgKind = it.kind; box.add(g); s.glass.set(it.el, g); }
     g.x = it.x; g.y = it.y; g.width = it.w; g.height = it.h; g.cornerRadius = it.r; }
+  for (const k in s.boxes) s.boxes[k].opacity = fade;
 
   /* textures: the page paint (or one pixel of colour), the picture frame (read straight from the video when allowed, else copied) */
   if (paint){
@@ -1663,15 +1823,12 @@ function lgDraw(s, now){
   pass.setPipeline(pipe); pass.setBindGroup(0, bind); pass.draw(3); pass.end(); dev.queue.submit([enc.finish()]);
   /* liquid-dom bends the backdrop through every glass shape, straight into the canvas */
   s.core.render({ scene:s.scene, width:pw, height:ph, dpr, outputTexture:s.ctx.getCurrentTexture(), backdropTexture:s.back });
-  /* show the canvas only inside the glass shapes (knobs keep room for their shadow) */
+  /* show the canvas only inside the glass shapes */
   if (LG_CLIP){ const cp = 'path("' + items.map(i => { const p = LG_KIND[i.kind].pad || 0; return lgPath(i.x - p, i.y - p, i.w + 2 * p, i.h + 2 * p, i.r + p); }).join("") + '")';
     if (cp !== s.clip){ c.style.clipPath = cp; s.clip = cp; } }
   c.style.visibility = "visible";
   lgMark(s, items);
 }
-$("swGlass").checked = lgWanted();
-if (!navigator.gpu){ $("swGlass").disabled = true; $("swGlass").checked = false; $("lgNote").hidden = false; }
-$("swGlass").onchange = e => { store.set("glass", e.target.checked ? "1" : "0"); LG.dead = false; LG.lost = 0; if (e.target.checked) lgStart(); else lgOff(); };
 lgStart();
 
 /* ====================================================== BOOT */
@@ -1680,7 +1837,8 @@ $("goView").onclick = e => { e.preventDefault(); const c = cleanCode($("codeIn")
 $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") $("goView").click(); });
 $("codeIn").addEventListener("input", e => { const c = cleanCode(e.target.value).slice(0, 4); e.target.value = c.toUpperCase(); $("goView").disabled = c.length !== 4; });
 (function boot(){
-  if (!window.Peer){ show("home"); $("schemeWarn").textContent = "Could not load the connection library. Check your internet and reload."; $("schemeWarn").hidden = false; return; }
+  if (!window.Peer){ show("home"); $("schemeWarn").textContent = "Could not load the connection library. Check your internet, then tap here to try again."; $("schemeWarn").hidden = false;
+    $("schemeWarn").onclick = () => location.reload(); addEventListener("online", () => location.reload(), { once:true }); return; }   // a Home Screen app has no reload button
   const q = new URLSearchParams(location.search), g = cleanCode(q.get("g")), r = cleanCode(q.get("r"));
   if (g.length >= 12) return viewStart(g, true);
   if (r.length >= 4) return viewStart(r);
